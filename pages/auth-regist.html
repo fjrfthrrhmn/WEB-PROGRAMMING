@@ -5,10 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- <title>Register - Perpustakaan Buku Desa</title> -->
     <title>Register - Perpustakaan Buku Desa</title>
 
-    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
@@ -28,14 +26,11 @@
 
             <div class="register-card">
 
-                <!-- Tombol kembali ke Login -->
                 <a href="auth-login.html" class="back-button" title="Kembali ke Login">
                     <span>←</span>
                     <span>Login</span>
                 </a>
 
-
-                <!-- Header -->
                 <div class="register-header">
 
                     <div class="book-icon">
@@ -52,13 +47,9 @@
 
                 </div>
 
-
-                <!-- Form Register -->
                 <form>
 
-                    <!-- Username -->
                     <div class="form-group">
-
                         <label class="form-label" for="username">
                             Username
                         </label>
@@ -69,14 +60,28 @@
                             id="username"
                             name="username"
                             placeholder="Masukkan username"
+                            autocomplete="username"
+                            required
                         >
-
                     </div>
 
-
-                    <!-- Password -->
                     <div class="form-group">
+                        <label class="form-label" for="email">
+                            Gmail
+                        </label>
 
+                        <input
+                            class="form-input"
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="contoh@gmail.com"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
                         <label class="form-label" for="password">
                             Password
                         </label>
@@ -87,14 +92,12 @@
                             id="password"
                             name="password"
                             placeholder="Masukkan password"
+                            autocomplete="new-password"
+                            required
                         >
-
                     </div>
 
-
-                    <!-- Konfirmasi Password -->
                     <div class="form-group">
-
                         <label class="form-label" for="confirm-password">
                             Konfirmasi Password
                         </label>
@@ -105,18 +108,18 @@
                             id="confirm-password"
                             name="confirm-password"
                             placeholder="Masukkan kembali password"
+                            autocomplete="new-password"
+                            required
                         >
-
                     </div>
 
-
-                    <!-- Checkbox -->
                     <div class="captcha">
 
                         <input
                             type="checkbox"
                             id="not-robot"
                             name="not-robot"
+                            required
                         >
 
                         <label for="not-robot">
@@ -125,8 +128,6 @@
 
                     </div>
 
-
-                    <!-- Tombol Register -->
                     <button
                         class="submit-button"
                         type="submit"
@@ -136,8 +137,6 @@
 
                 </form>
 
-
-                <!-- Footer -->
                 <p class="form-footer">
                     © 2026 Perpustakaan Buku Desa.
                     Semua hak dilindungi.
@@ -152,4 +151,3 @@
 </body>
 
 </html>
-
