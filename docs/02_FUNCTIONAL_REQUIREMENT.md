@@ -35,4 +35,4 @@
 | **FR-24** | Mengubah Data Pengguna                                    | Admin     | Pengguna     | Admin dapat mengubah data pengguna yang terdaftar dalam sistem.                                                     |
 | **FR-25** | Menonaktifkan Pengguna                                    | Admin     | Pengguna     | Admin dapat menonaktifkan pengguna agar tidak dapat mengakses sistem.                                               |
 
-> Akun bisa dibuat melalui seed/database secara manual
+> Akun bisa dibuat melalui seed/database secara manual atau ditambahkan oleh petugas pengelola
