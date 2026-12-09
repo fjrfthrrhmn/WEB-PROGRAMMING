@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Form Peminjaman - Perpustakaan Buku Desa</title>
+<title>Cek Kelayakan Peminjaman - Perpustakaan Buku Desa</title>
 <link rel="stylesheet" href="/styles/form_peminjaman.css">
 <link rel="stylesheet" href="/styles/global.css">
 
@@ -18,58 +18,41 @@
         <div class="card">
             <div class="card-header">
                 <div class="header-content">
-                    <h1>Form Peminjaman</h1>
-                    <p>Lengkapi form berikut untuk mengajukan peminjaman buku.</p>
+                    <h1>Cek Kelayakan Peminjaman</h1>
+                    <p>Anggota tidak layak meminjam jika sedang meminjam 3 buku atau lebih.</p>
                 </div>
             </div>
 
-            <form id="loanForm">
+            <form id="loanForm" action="../web-php/cek-kelayakan-peminjaman.php" method="post">
                 <div class="field">
-                    <label for="nama">Nama Peminjam</label>
+                    <label for="nama">Nama</label>
                     <input type="text" id="nama" name="nama" placeholder="Nama lengkap" required>
                 </div>
 
                 <div class="row-2">
                     <div class="field">
-                        <label for="anggota">No. Anggota <span class="hint">(opsional)</span></label>
-                        <input type="text" id="anggota" name="anggota" placeholder="Mis. A-0231">
+                        <label for="status_keanggotaan">Status Keanggotaan</label>
+                        <select id="status_keanggotaan" name="status_keanggotaan" required>
+                            <option value="">Pilih status</option>
+                            <option value="Aktif">Aktif</option>
+                            <option value="Tidak Aktif">Tidak Aktif</option>
+                        </select>
                     </div>
                     <div class="field">
-                        <label for="telepon">No. WhatsApp</label>
-                        <input type="tel" id="telepon" name="telepon" placeholder="08xx-xxxx-xxxx" required>
+                        <label for="jumlah_buku">Jumlah Buku yang Sedang Dipinjam</label>
+                        <input type="number" id="jumlah_buku" name="jumlah_buku" min="0" step="1" placeholder="0" required>
                     </div>
                 </div>
 
-                <div class="field">
-                    <label for="judul">Judul Buku</label>
-                    <input type="text" id="judul" name="judul" placeholder="Judul buku yang ingin dipinjam" required>
-                </div>
-
-                <div class="row-2">
-                    <div class="field">
-                        <label for="tglPinjam">Tanggal Pinjam</label>
-                        <input type="date" id="tglPinjam" name="tglPinjam" required>
-                    </div>
-                    <div class="field">
-                        <label for="tglKembali">Tanggal Kembali</label>
-                        <input type="date" id="tglKembali" name="tglKembali" required>
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label for="catatan">Catatan <span class="hint">(opsional)</span></label>
-                    <textarea id="catatan" name="catatan" placeholder="Tambahkan catatan jika diperlukan"></textarea>
-                </div>
-
-                <button type="submit" class="btn-submit">Ajukan Peminjaman &nbsp;&rarr;</button>
-                <p class="note">Data Anda hanya digunakan untuk keperluan administrasi peminjaman buku.</p>
+                <button type="submit" class="btn-submit">Cek Kelayakan</button>
+                <p class="note">Masukkan jumlah buku yang sedang dipinjam untuk melihat kelayakan peminjaman.</p>
             </form>
 
             <div class="confirm" id="confirmBox">
                 <div class="check">&#10003;</div>
-                <h2>Pengajuan Terkirim</h2>
-                <p>Terima kasih. Permintaan peminjaman buku Anda telah diterima dan akan segera diproses.</p>
-                <button type="button" class="btn-secondary" id="resetBtn">Ajukan Peminjaman Lain</button>
+                <h2 id="hasilJudul">Hasil Kelayakan</h2>
+                <p id="hasilPesan"></p>
+                <button type="button" class="btn-secondary" id="resetBtn">Cek Lagi</button>
             </div>
         </div>
     </div>
@@ -78,21 +61,51 @@
         const form = document.getElementById('loanForm');
         const confirmBox = document.getElementById('confirmBox');
         const resetBtn = document.getElementById('resetBtn');
+        const tombolSubmit = form.querySelector('button[type="submit"]');
+        const hasilJudul = document.getElementById('hasilJudul');
+        const hasilPesan = document.getElementById('hasilPesan');
+        const ikonHasil = confirmBox.querySelector('.check');
 
-        const tglPinjam = document.getElementById('tglPinjam');
-        const tglKembali = document.getElementById('tglKembali');
-        tglPinjam.addEventListener('change', () => {
-            tglKembali.min = tglPinjam.value;
-        });
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            tombolSubmit.disabled = true;
+            tombolSubmit.textContent = 'Memeriksa...';
 
-        form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            form.style.display = 'none';
-            confirmBox.style.display = 'block';
+            try {
+                const respons = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { Accept: 'application/json' }
+                });
+                const data = await respons.json();
+
+                if (!respons.ok || !data.success) {
+                    throw new Error(data.message || 'Pengecekan kelayakan gagal dilakukan.');
+                }
+
+                const layak = data.data.layak;
+                confirmBox.className = layak ? 'confirm layak' : 'confirm tidak-layak';
+                ikonHasil.textContent = layak ? '✓' : '!';
+                hasilJudul.textContent = layak ? 'Layak Meminjam' : 'Tidak Layak Meminjam';
+                hasilPesan.textContent = data.data.keterangan;
+                form.style.display = 'none';
+                confirmBox.style.display = 'block';
+            } catch (error) {
+                confirmBox.className = 'confirm tidak-layak';
+                ikonHasil.textContent = '!';
+                hasilJudul.textContent = 'Terjadi Kesalahan';
+                hasilPesan.textContent = error.message;
+                form.style.display = 'none';
+                confirmBox.style.display = 'block';
+            } finally {
+                tombolSubmit.disabled = false;
+                tombolSubmit.textContent = 'Cek Kelayakan';
+            }
         });
 
         resetBtn.addEventListener('click', function () {
             form.reset();
+            confirmBox.className = 'confirm';
             confirmBox.style.display = 'none';
             form.style.display = 'block';
         });
