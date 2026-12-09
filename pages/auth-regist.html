@@ -7,7 +7,6 @@
 
     <title>Register - Perpustakaan Buku Desa</title>
 
-    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
@@ -16,118 +15,128 @@
         rel="stylesheet"
     >
 
-    <link rel="stylesheet" href="/styles/regist.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Geist', 'Arial', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
 </head>
 
-<body>
+<body class="min-h-screen bg-[linear-gradient(135deg,#eaf4ff,#ffffff)] font-sans text-slate-800">
 
-    <main class="container">
+    <main class="flex min-h-screen w-full items-center justify-center px-5 py-[30px]">
 
-        <section class="register-wrapper">
+        <section class="flex w-full items-center justify-center">
 
-            <div class="register-card">
+            <div class="relative w-full max-w-[440px] rounded-[20px] border border-blue-100 bg-white p-[35px] shadow-[0_20px_50px_rgba(37,99,235,0.12)] max-[500px]:rounded-2xl max-[500px]:px-5 max-[500px]:py-[25px]">
 
-                <!-- Tombol kembali ke Login -->
-                <a href="auth-login.html" class="back-button" title="Kembali ke Login">
-                    <span>←</span>
-                    <span>Login</span>
-                </a>
+                <div class="mb-[30px] text-center">
 
-
-                <!-- Header -->
-                <div class="register-header">
-
-                    <div class="book-icon">
+                    <div class="mx-auto mb-[18px] flex h-[65px] w-[65px] items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-[30px]">
                         📚
                     </div>
 
-                    <h1 class="register-heading">
+                    <h1 class="mb-2.5 text-[27px] font-bold text-blue-900 max-[500px]:text-[23px]">
                         Daftar Akun
                     </h1>
 
-                    <p class="register-description">
+                    <p class="text-sm leading-[1.6] text-slate-500">
                         Buat akun untuk mengakses perpustakaan.
                     </p>
 
                 </div>
 
-
-                <!-- Form Register -->
                 <form>
 
-                    <!-- Username -->
-                    <div class="form-group">
-
-                        <label class="form-label" for="username">
+                    <div class="mb-5">
+                        <label class="mb-2 block text-sm font-semibold text-slate-700" for="username">
                             Username
                         </label>
 
                         <input
-                            class="form-input"
+                            class="w-full rounded-[10px] border border-slate-300 bg-white px-3.5 py-[13px] font-[inherit] text-sm text-slate-800 outline-none transition-all duration-[250ms] ease-[ease] placeholder:text-slate-400 focus:border-blue-600 focus:shadow-[0_0_0_3px_rgba(37,99,235,0.12)]"
                             type="text"
                             id="username"
                             name="username"
                             placeholder="Masukkan username"
+                            autocomplete="username"
+                            required
                         >
-
                     </div>
 
+                    <div class="mb-5">
+                        <label class="mb-2 block text-sm font-semibold text-slate-700" for="email">
+                            Gmail
+                        </label>
 
-                    <!-- Password -->
-                    <div class="form-group">
+                        <input
+                            class="w-full rounded-[10px] border border-slate-300 bg-white px-3.5 py-[13px] font-[inherit] text-sm text-slate-800 outline-none transition-all duration-[250ms] ease-[ease] placeholder:text-slate-400 focus:border-blue-600 focus:shadow-[0_0_0_3px_rgba(37,99,235,0.12)]"
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="contoh@gmail.com"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
 
-                        <label class="form-label" for="password">
+                    <div class="mb-5">
+                        <label class="mb-2 block text-sm font-semibold text-slate-700" for="password">
                             Password
                         </label>
 
                         <input
-                            class="form-input"
+                            class="w-full rounded-[10px] border border-slate-300 bg-white px-3.5 py-[13px] font-[inherit] text-sm text-slate-800 outline-none transition-all duration-[250ms] ease-[ease] placeholder:text-slate-400 focus:border-blue-600 focus:shadow-[0_0_0_3px_rgba(37,99,235,0.12)]"
                             type="password"
                             id="password"
                             name="password"
                             placeholder="Masukkan password"
+                            autocomplete="new-password"
+                            required
                         >
-
                     </div>
 
-
-                    <!-- Konfirmasi Password -->
-                    <div class="form-group">
-
-                        <label class="form-label" for="confirm-password">
+                    <div class="mb-5">
+                        <label class="mb-2 block text-sm font-semibold text-slate-700" for="confirm-password">
                             Konfirmasi Password
                         </label>
 
                         <input
-                            class="form-input"
+                            class="w-full rounded-[10px] border border-slate-300 bg-white px-3.5 py-[13px] font-[inherit] text-sm text-slate-800 outline-none transition-all duration-[250ms] ease-[ease] placeholder:text-slate-400 focus:border-blue-600 focus:shadow-[0_0_0_3px_rgba(37,99,235,0.12)]"
                             type="password"
                             id="confirm-password"
                             name="confirm-password"
                             placeholder="Masukkan kembali password"
+                            autocomplete="new-password"
+                            required
                         >
-
                     </div>
 
-
-                    <!-- Checkbox -->
-                    <div class="captcha">
+                    <div class="mb-[22px] flex items-center gap-2.5 rounded-[10px] border border-blue-100 bg-[#f8fbff] px-3.5 py-[13px] text-sm text-slate-600">
 
                         <input
+                            class="h-[18px] w-[18px] cursor-pointer accent-blue-600"
                             type="checkbox"
                             id="not-robot"
                             name="not-robot"
+                            required
                         >
 
-                        <label for="not-robot">
+                        <label class="cursor-pointer" for="not-robot">
                             Saya bukan robot
                         </label>
 
                     </div>
 
-
-                    <!-- Tombol Register -->
                     <button
-                        class="submit-button"
+                        class="w-full cursor-pointer rounded-[10px] border-none bg-blue-600 px-4 py-[13px] font-[inherit] text-[15px] font-semibold text-white transition-all duration-[250ms] ease-[ease] hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-[0_8px_20px_rgba(37,99,235,0.25)]"
                         type="submit"
                     >
                         Daftar
@@ -135,9 +144,22 @@
 
                 </form>
 
+                <div class="mt-[22px] text-center">
 
-                <!-- Footer -->
-                <p class="form-footer">
+                    <p class="mb-2.5 text-sm text-slate-500">
+                        Sudah memiliki akun?
+                    </p>
+
+                    <a
+                        href="auth-login.html"
+                        class="inline-block rounded-[10px] border border-blue-600 bg-white px-5 py-2.5 text-sm font-semibold text-blue-600 no-underline transition-all duration-[250ms] ease-[ease] hover:-translate-y-0.5 hover:bg-blue-600 hover:text-white hover:shadow-[0_6px_15px_rgba(37,99,235,0.18)]"
+                    >
+                        Login Sekarang
+                    </a>
+
+                </div>
+
+                <p class="mt-7 border-t border-slate-200 pt-5 text-center text-xs leading-normal text-slate-400">
                     © 2026 Perpustakaan Buku Desa.
                     Semua hak dilindungi.
                 </p>
@@ -151,4 +173,3 @@
 </body>
 
 </html>
-
