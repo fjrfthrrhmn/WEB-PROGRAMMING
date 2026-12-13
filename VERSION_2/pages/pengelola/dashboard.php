@@ -1,9 +1,18 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../hooks/auth.php';
+
+$session_user = require_role(['pengelola']);
+$user_name = $session_user['nama_lengkap'];
+$user_email = $session_user['email'];
+?>
 <!doctype html>
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DesaBaca - Dashboard Super Admin</title>
+    <title>DesaBaca - Dashboard Pengelola</title>
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
 
     <!-- Tailwind CSS v4 browser CDN -->
@@ -49,6 +58,7 @@
               <p id="umail" class="muted text-xs"></p>
             </div>
           </div>
+          <a href="../auth/logout.php" class="d-btn d-btn--primary">Keluar</a>
         </div>
       </header>
 
@@ -109,6 +119,12 @@
     </div>
 
     <script src="../../js/db-dashboard.js"></script>
+    <script>
+      window.DASHBOARD_DATA.admin = {
+        name: <?= json_encode($user_name) ?>,
+        email: <?= json_encode($user_email) ?>
+      };
+    </script>
     <script src="../../js/dashboard.js"></script>
     <script src="https://unpkg.com/reicon/cdn/reicon.js"></script>
   </body>

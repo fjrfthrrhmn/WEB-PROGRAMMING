@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../../hooks/auth.php';
+
+$session_user = require_role(['warga']);
+
 // TODO: Integrasikan dengan connect.php dan query database
 // Data sementara (dummy) untuk tampilan Dashboard Anggota sebelum database tersedia.
 $user = [
@@ -16,6 +20,17 @@ $user = [
     'initials' => 'AR',
     'favorites_count' => 8,
 ];
+
+// Identitas nyata dari session login (menggantikan placeholder di atas).
+$name_parts = preg_split('/\s+/', trim($session_user['nama_lengkap'])) ?: [];
+$user['id'] = $session_user['id'];
+$user['name'] = $session_user['nama_lengkap'];
+$user['email'] = $session_user['email'];
+$user['username'] = strstr($session_user['email'], '@', true) ?: 'warga';
+$user['member_number'] = 'PD-' . date('Y') . '-' . str_pad((string) $session_user['id'], 4, '0', STR_PAD_LEFT);
+$user['initials'] = strtoupper(
+    substr($name_parts[0] ?? 'W', 0, 1) . substr($name_parts[1] ?? '', 0, 1)
+);
 
 // Aturan batas peminjaman sesuai web-php/cek-kelayakan-peminjaman.php (layak jika jumlah buku < 3)
 $borrow_limit = 3;
@@ -265,11 +280,6 @@ $total_estimated_minutes = (int) ceil($reading_goal['total_pages'] / $reading_go
 $goal_achievable = $estimated_daily_minutes <= $reading_goal['daily_minutes'];
 $goal_progress = min(100, (int) round(($reading_goal['read_today'] / max(1, $daily_target_pages)) * 100));
 
-function e($value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-}
-
 function requestStatusBadgeClass(string $status_key): string
 {
     switch ($status_key) {
@@ -514,7 +524,7 @@ function requestStatusBadgeClass(string $status_key): string
                     </div>
                 </div>
                 <a
-                    href="../pages/auth-login.html"
+                    href="../auth/logout.php"
                     class="rounded-md border border-[#e2e8f0] px-3 py-1.5 text-xs font-semibold text-[#4b5563] transition-colors hover:border-[#ef4444] hover:bg-[#fef2f2] hover:text-[#991b1b]"
                     title="Keluar dari akun"
                 >
@@ -536,7 +546,7 @@ function requestStatusBadgeClass(string $status_key): string
                     <a class="block rounded px-3 py-2.5 transition-colors hover:bg-[#f1f5f9] hover:text-[#315f8c]" href="../pages/produk.html">KATALOG BUKU</a>
                     <a class="block rounded px-3 py-2.5 transition-colors hover:bg-[#f1f5f9] hover:text-[#315f8c]" href="../pages/form_peminjaman.html">PINJAM BUKU</a>
                     <a class="block rounded bg-[#eff6ff] px-3 py-2.5 text-[#315f8c]" href="dashboard.php" aria-current="page">DASHBOARD</a>
-                    <a class="mt-1 block rounded border-t border-[#f1f5f9] px-3 py-2.5 text-[#991b1b] hover:bg-[#fef2f2]" href="../pages/auth-login.html">KELUAR</a>
+                    <a class="mt-1 block rounded border-t border-[#f1f5f9] px-3 py-2.5 text-[#991b1b] hover:bg-[#fef2f2]" href="../auth/logout.php">KELUAR</a>
                 </nav>
             </details>
         </div>

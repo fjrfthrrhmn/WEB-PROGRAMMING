@@ -105,8 +105,33 @@
     </tr>`;
   };
 
+  /* Pagination */
+  const per = (t) => t.pageSize || 5;
+  const pages = (t) => Math.max(1, Math.ceil(t.rows.length / per(t)));
+  const rowsHtml = (t, page) => {
+    const start = (page - 1) * per(t);
+    return t.rows.slice(start, start + per(t)).map((r) => rowHtml(t, r)).join("") ||
+      `<tr><td class="d-empty" colspan="${t.columns.length}">Tidak ada data.</td></tr>`;
+  };
+  const pagerHtml = (t, page) => {
+    const total = pages(t);
+    if (total <= 1) return "";
+    const btn = (p, label, opts = {}) =>
+      `<button type="button" class="d-pager__btn" data-page="${p}"${opts.cur ? ' aria-current="page"' : ""}${opts.disabled ? " disabled" : ""}${opts.label ? ` aria-label="${opts.label}"` : ""}>${label}</button>`;
+    const from = (page - 1) * per(t) + 1, to = Math.min(page * per(t), t.rows.length);
+    const nums = Array.from({ length: total }, (_, i) => btn(i + 1, i + 1, { cur: i + 1 === page }));
+    return `<div class="d-tfooter">
+      <p class="d-pager__info">Menampilkan <b>${from}–${to}</b> dari <b>${t.rows.length}</b></p>
+      <nav class="d-pager" aria-label="Navigasi halaman ${t.title}">
+        ${btn(page - 1, "&lsaquo;", { disabled: page === 1, label: "Halaman sebelumnya" })}
+        ${nums.join("")}
+        ${btn(page + 1, "&rsaquo;", { disabled: page === total, label: "Halaman berikutnya" })}
+      </nav>
+    </div>`;
+  };
+
   $("#tables").innerHTML = d.tables
-    .map((t) => `<section class="d-card" aria-labelledby="t-${t.id}">
+    .map((t) => `<section class="d-card" data-t="${t.id}" aria-labelledby="t-${t.id}">
       <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 id="t-${t.id}" class="d-card__title">${t.title}</h2>
@@ -125,9 +150,19 @@
       <div class="d-twrap">
         <table class="d-table">
           <thead><tr>${t.columns.map((col) => `<th scope="col">${col}</th>`).join("")}</tr></thead>
-          <tbody>${t.rows.map((r) => rowHtml(t, r)).join("")}</tbody>
+          <tbody id="tb-${t.id}">${rowsHtml(t, 1)}</tbody>
         </table>
       </div>
+      <div id="tf-${t.id}">${pagerHtml(t, 1)}</div>
     </section>`)
     .join("");
+
+  $("#tables").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-page]");
+    if (!b || b.disabled) return;
+    const sec = b.closest("section"), t = d.tables.find((x) => x.id === sec.dataset.t);
+    const page = Math.min(Math.max(1, +b.dataset.page), pages(t));
+    sec.querySelector(`#tb-${t.id}`).innerHTML = rowsHtml(t, page);
+    sec.querySelector(`#tf-${t.id}`).innerHTML = pagerHtml(t, page);
+  });
 })();

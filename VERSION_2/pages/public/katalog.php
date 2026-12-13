@@ -64,7 +64,7 @@
 
       <!-- Desktop CTA Button -->
       <a
-        href="../auth/login.html"
+        href="../auth/login.php"
         class="hidden md:flex items-center gap-2.5 bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm font-medium pl-5 pr-2 py-2 rounded-full cursor-pointer btn btn-primary"
       >
         Mulai Membaca

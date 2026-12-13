@@ -1,5 +1,29 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../hooks/auth.php';
+
+// Halaman login hanya untuk tamu; jika sudah login langsung ke dashboard.
+require_guest();
+
+$error = null;
+
+// Proses form: cukup panggil login(), lalu redirect bila berhasil.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $error = login(
+        $pdo,
+        (string) ($_POST['email'] ?? ''),
+        (string) ($_POST['password'] ?? '')
+    );
+
+    if ($error === null) {
+        header('Location: ' . dashboard_for(current_user()['role']));
+        exit;
+    }
+}
+?>
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -44,13 +68,13 @@
       >
         <form
           id="login-form"
-          action="#"
+          action=""
           method="post"
           class="flex w-full max-w-md flex-col"
         >
           <!-- Brand -->
           <a
-            href="../public/beranda.html"
+            href="../public/beranda.php"
             class="mb-8 inline-flex w-fit items-center"
             aria-label="DesaBaca - Kembali ke Beranda"
           >
@@ -93,6 +117,7 @@
               type="email"
               placeholder="nama@email.com"
               autocomplete="email"
+              value="<?= e($_POST['email'] ?? '') ?>"
               required
             />
           </div>
@@ -141,7 +166,7 @@
           <!-- Submit -->
           <div class="flex flex-col gap-2 mt-6">
             <button type="submit" class="btn btn-primary">Masuk</button>
-            <a href="../public/beranda.html" class="w-full">
+            <a href="../public/beranda.php" class="w-full">
               <button type="button" class="btn btn-outline w-full">
                 <re-icon icon="chevron-left" class="stroke-2 size-4"></re-icon>
                 Kembali ke Beranda
@@ -185,11 +210,11 @@
         </span>
 
         <h2 id="modal-error-title" class="text-lg font-semibold tracking-tight">
-          Email atau password salah.
+          Tidak dapat masuk.
         </h2>
 
         <p id="modal-error-text" class="text-sm leading-6 text-[var(--muted-foreground)]">
-          Periksa kembali alamat email dan kata sandi kamu, lalu coba lagi.
+          <?= e($error ?? 'Periksa kembali alamat email dan kata sandi kamu, lalu coba lagi.') ?>
         </p>
 
         <button type="button" class="btn btn-primary mt-2 w-full" data-close>
@@ -198,51 +223,45 @@
       </div>
     </dialog>
 
-    <!-- Modal: berhasil masuk -->
-    <dialog
-      id="modal-success"
-      class="m-auto w-[calc(100%-2rem)] max-w-sm border-0 bg-transparent p-0 text-[var(--foreground)] backdrop:bg-[var(--foreground)]/45 backdrop:backdrop-blur-sm motion-safe:animate-[modal-in_200ms_ease-out]"
-      aria-labelledby="modal-success-title"
-      aria-describedby="modal-success-text"
-    >
-      <div
-        class="flex flex-col items-center gap-3 rounded-[calc(var(--radius)+4px)] border border-[var(--border)] bg-[var(--card)] p-6 text-center shadow-lg"
-      >
-        <span
-          class="mb-1 grid size-14 place-items-center rounded-full bg-[var(--primary)]/12 text-[var(--primary)]"
-          aria-hidden="true"
-        >
-          <re-icon icon="check-circle" class="size-7 stroke-2"></re-icon>
-        </span>
-
-        <h2
-          id="modal-success-title"
-          class="text-lg font-semibold tracking-tight"
-        >
-          Berhasil masuk.
-        </h2>
-
-        <p
-          id="modal-success-text"
-          class="text-sm leading-6 text-[var(--muted-foreground)]"
-        >
-          Selamat datang kembali di DesaBaca. Kamu akan diarahkan ke beranda.
-        </p>
-
-        <div
-          class="mt-2 h-1 w-full overflow-hidden rounded-full bg-[var(--muted)]"
-          role="progressbar"
-          aria-label="Mengalihkan ke beranda"
-        >
-          <div
-            id="redirect-progress"
-            class="h-full w-0 rounded-full bg-[var(--primary)] transition-[width] ease-linear"
-          ></div>
-        </div>
-      </div>
-    </dialog>
-
     <script src="https://unpkg.com/reicon/cdn/reicon.js"></script>
-    <script src="../../js/login.js"></script>
+    <script>
+      (() => {
+        const form = document.getElementById("login-form");
+        const emailInput = document.getElementById("email");
+        const passwordInput = document.getElementById("password");
+        const togglePassword = document.getElementById("toggle-password");
+        const errorModal = document.getElementById("modal-error");
+        const iconShow = togglePassword.querySelector("[data-icon-show]");
+        const iconHide = togglePassword.querySelector("[data-icon-hide]");
+
+        togglePassword.addEventListener("click", () => {
+          const reveal = passwordInput.type === "password";
+          passwordInput.type = reveal ? "text" : "password";
+          togglePassword.setAttribute("aria-pressed", String(reveal));
+          togglePassword.setAttribute(
+            "aria-label",
+            reveal ? "Sembunyikan kata sandi" : "Tampilkan kata sandi",
+          );
+          iconShow.classList.toggle("hidden", reveal);
+          iconHide.classList.toggle("hidden", !reveal);
+          passwordInput.focus({ preventScroll: true });
+        });
+
+        errorModal.querySelector("[data-close]").addEventListener("click", () => {
+          errorModal.close();
+          emailInput.focus({ preventScroll: true });
+        });
+
+        <?php if ($error !== null): ?>
+        errorModal.showModal();
+        <?php endif; ?>
+
+        form.addEventListener("submit", () => {
+          form.querySelectorAll("button[type=submit]").forEach((el) => {
+            el.disabled = true;
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

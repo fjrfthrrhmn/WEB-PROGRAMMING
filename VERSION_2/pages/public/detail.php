@@ -174,7 +174,7 @@
 
             <!-- Actions -->
             <div class="book-detail-actions">
-              <a href="../auth/login.html" class="btn btn-primary">
+              <a href="../auth/login.php" class="btn btn-primary">
                 <re-icon icon="book-open" class="size-5 stroke-2"></re-icon>
                 Ajukan Peminjaman
                 <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon>

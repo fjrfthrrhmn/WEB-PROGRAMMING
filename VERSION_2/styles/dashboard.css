@@ -149,4 +149,14 @@ re-icon { flex: none; }
 .d-act--no { color: oklch(0.5 0.2 25); }
 .d-act--no:hover { border-color: var(--destructive); color: oklch(0.5 0.2 25); background: color-mix(in oklch, var(--destructive) 8%, white); }
 
+/* Pagination */
+.d-tfooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.25rem; }
+.d-pager__info { font-size: .82rem; color: var(--muted-foreground); }
+.d-pager__info b { color: var(--foreground); font-weight: 600; }
+.d-pager { display: flex; align-items: center; gap: .35rem; }
+.d-pager__btn { min-width: 2.25rem; height: 2.25rem; padding: 0 .6rem; display: inline-grid; place-items: center; border: 1px solid var(--border); background: var(--card); border-radius: 999px; font: inherit; font-size: .82rem; font-weight: 500; color: var(--foreground); transition: all .15s; }
+.d-pager__btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.d-pager__btn[aria-current="page"] { background: var(--grad); border-color: transparent; color: var(--primary-foreground); }
+.d-pager__btn:disabled { opacity: .45; cursor: not-allowed; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

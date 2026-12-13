@@ -3,7 +3,7 @@
 > **Nama File:** `02_FUNCTIONAL_REQUIREMENT.md`  
 > **Tujuan:** Mendefinisikan kebutuhan fungsional sistem DesaBaca berdasarkan kebutuhan proyek dan aktor yang terlibat, sebagai acuan utama dalam perancangan fitur, database, dan pengembangan sistem.  
 > **Status:** DRAFT  
-> **Versi:** 1.1.0
+> **Versi:** 1.2.0
 
 ## Table Functional Requirement
 
@@ -34,5 +34,10 @@
 | **FR-23** | Menambah Pengguna Baru                                    | Admin     | Pengguna     | Admin dapat menambahkan pengguna baru ke dalam sistem.                                                              |
 | **FR-24** | Mengubah Data Pengguna                                    | Admin     | Pengguna     | Admin dapat mengubah data pengguna yang terdaftar dalam sistem.                                                     |
 | **FR-25** | Menonaktifkan Pengguna                                    | Admin     | Pengguna     | Admin dapat menonaktifkan pengguna agar tidak dapat mengakses sistem.                                               |
+| **FR-26** | Cari Pengguna                                             | Admin     | Pengguna     | Admin dapat mencari data pengguna berdasarkan nama, email, ID, peran, atau status.                                  |
+| **FR-27** | Melihat Daftar Buku                                       | Admin     | Buku         | Admin dapat melihat seluruh daftar buku yang tersedia di DesaBaca.                                                  |
+| **FR-28** | Menghapus Buku                                            | Admin     | Buku         | Admin dapat menghapus data buku yang tidak diperlukan.                                                              |
+| **FR-29** | Cari Buku                                                 | Admin     | Buku         | Admin dapat mencari data buku berdasarkan judul, penulis, kategori, kode, atau status.                              |
+| **FR-30** | Melihat Daftar Pengajuan Peminjaman Buku Fisik            | Admin     | Peminjaman   | Admin dapat melihat daftar pengajuan peminjaman buku fisik.                                                         |
 
 > Akun bisa dibuat melalui seed/database secara manual atau ditambahkan oleh petugas pengelola

@@ -1,0 +1,5 @@
+<IfModule mod_authz_core.c>
+  <Files ".env">
+    Require all denied
+  </Files>
+</IfModule>

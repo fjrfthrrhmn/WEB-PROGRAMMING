@@ -40,6 +40,9 @@ CREATE DATABASE IF NOT EXISTS desabaca
 
 USE desabaca;
 
+-- Pastikan koneksi impor memakai utf8mb4 (cegah teks rusak seperti "é").
+SET NAMES utf8mb4;
+
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS log_aktivitas;
@@ -366,6 +369,21 @@ INSERT INTO perpustakaan (nama, alamat, desa, kecamatan, kabupaten, no_telepon, 
    'Perpustakaan desa contoh untuk data awal DesaBaca.');
 
 -- ---------------------------------------------------------------------
+-- Data contoh: akun pengguna (SEED DEV)
+-- Password semua akun: "password" (bcrypt). GANTI untuk produksi.
+--   warga@desabaca.id      → warga
+--   pengelola@desabaca.id  → pengelola
+--   admin@desabaca.id      → admin
+-- ---------------------------------------------------------------------
+INSERT INTO users (perpustakaan_id, nama_lengkap, email, password, role, status) VALUES
+  (NULL, 'Warga Contoh', 'warga@desabaca.id',
+   '$2y$10$hnJTxP25ijE3rRhXt33PieLvtRlchBf4ERN/zrr884jvhpyWjAa2W', 'warga', 'aktif'),
+  ((SELECT id FROM perpustakaan LIMIT 1), 'Pengelola Perpustakaan', 'pengelola@desabaca.id',
+   '$2y$10$hnJTxP25ijE3rRhXt33PieLvtRlchBf4ERN/zrr884jvhpyWjAa2W', 'pengelola', 'aktif'),
+  (NULL, 'Administrator DesaBaca', 'admin@desabaca.id',
+   '$2y$10$hnJTxP25ijE3rRhXt33PieLvtRlchBf4ERN/zrr884jvhpyWjAa2W', 'admin', 'aktif');
+
+-- ---------------------------------------------------------------------
 -- Data contoh: buku (8 judul)
 -- kategori diambil lewat slug agar tidak bergantung pada nilai id
 -- ISBN dikosongkan (NULL) agar tidak salah data; isi sesuai buku fisik yang sebenarnya
@@ -433,6 +451,63 @@ INSERT INTO stok_buku (perpustakaan_id, buku_id, jumlah_total, jumlah_tersedia, 
 SELECT (SELECT id FROM perpustakaan LIMIT 1), id, 3, 3, 'C-01' FROM buku WHERE judul = 'Rich Dad Poor Dad';
 INSERT INTO stok_buku (perpustakaan_id, buku_id, jumlah_total, jumlah_tersedia, lokasi_rak)
 SELECT (SELECT id FROM perpustakaan LIMIT 1), id, 4, 4, 'D-01' FROM buku WHERE judul = 'Pangeran Kecil';
+
+-- ---------------------------------------------------------------------
+-- Data contoh: pengajuan peminjaman (untuk dashboard admin FR-30)
+-- ---------------------------------------------------------------------
+INSERT INTO peminjaman
+  (kode_peminjaman, user_id, perpustakaan_id, diproses_oleh, status,
+   tanggal_pengajuan, tanggal_pinjam, tanggal_jatuh_tempo, batas_ambil, catatan, alasan_penolakan)
+VALUES
+  ('PJM-20261210-0001',
+   (SELECT id FROM users WHERE email = 'warga@desabaca.id'),
+   (SELECT id FROM perpustakaan LIMIT 1), NULL, 'diajukan',
+   '2026-12-10 09:15:00', NULL, NULL, '2026-12-14', 'Menunggu verifikasi pengelola.', NULL),
+  ('PJM-20261209-0002',
+   (SELECT id FROM users WHERE email = 'warga@desabaca.id'),
+   (SELECT id FROM perpustakaan LIMIT 1),
+   (SELECT id FROM users WHERE email = 'pengelola@desabaca.id'), 'disetujui',
+   '2026-12-09 14:20:00', NULL, NULL, '2026-12-12', 'Siap diambil di perpustakaan desa.', NULL),
+  ('PJM-20261205-0003',
+   (SELECT id FROM users WHERE email = 'warga@desabaca.id'),
+   (SELECT id FROM perpustakaan LIMIT 1),
+   (SELECT id FROM users WHERE email = 'pengelola@desabaca.id'), 'dipinjam',
+   '2026-12-05 10:00:00', '2026-12-06', '2026-12-13', '2026-12-07', 'Sudah diserahkan kepada peminjam.', NULL),
+  ('PJM-20261201-0004',
+   (SELECT id FROM users WHERE email = 'warga@desabaca.id'),
+   (SELECT id FROM perpustakaan LIMIT 1),
+   (SELECT id FROM users WHERE email = 'pengelola@desabaca.id'), 'dikembalikan',
+   '2026-12-01 08:30:00', '2026-12-01', '2026-12-08', '2026-12-02', 'Dikembalikan tepat waktu.', NULL),
+  ('PJM-20261128-0005',
+   (SELECT id FROM users WHERE email = 'warga@desabaca.id'),
+   (SELECT id FROM perpustakaan LIMIT 1),
+   (SELECT id FROM users WHERE email = 'pengelola@desabaca.id'), 'ditolak',
+   '2026-11-28 16:45:00', NULL, NULL, NULL, NULL, 'Stok buku sedang tidak tersedia.');
+
+INSERT INTO detail_peminjaman (peminjaman_id, buku_id, jumlah)
+SELECT p.id, b.id, 1
+FROM peminjaman p JOIN buku b ON b.judul = 'Laskar Pelangi'
+WHERE p.kode_peminjaman = 'PJM-20261210-0001';
+
+INSERT INTO detail_peminjaman (peminjaman_id, buku_id, jumlah)
+SELECT p.id, b.id, 1
+FROM peminjaman p JOIN buku b ON b.judul = 'Bumi Manusia'
+WHERE p.kode_peminjaman = 'PJM-20261209-0002';
+
+INSERT INTO detail_peminjaman (peminjaman_id, buku_id, jumlah)
+SELECT p.id, b.id, 1
+FROM peminjaman p JOIN buku b ON b.judul = 'Filosofi Teras'
+WHERE p.kode_peminjaman = 'PJM-20261205-0003';
+
+INSERT INTO detail_peminjaman (peminjaman_id, buku_id, jumlah)
+SELECT p.id, b.id, 1
+FROM peminjaman p JOIN buku b ON b.judul = 'Pangeran Kecil'
+WHERE p.kode_peminjaman = 'PJM-20261201-0004';
+
+INSERT INTO detail_peminjaman (peminjaman_id, buku_id, jumlah)
+SELECT p.id, b.id, 1
+FROM peminjaman p JOIN buku b ON b.judul = 'Rich Dad Poor Dad'
+WHERE p.kode_peminjaman = 'PJM-20261128-0005';
 
 -- =====================================================================
 -- VIEW BANTUAN

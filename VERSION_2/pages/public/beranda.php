@@ -116,7 +116,7 @@
           </p>
 
           <a
-            href="../auth/login.html"
+            href="../auth/login.php"
             class="btn btn-primary mt-8 inline-flex items-center gap-2"
           >
             Mulai Membaca
