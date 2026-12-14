@@ -1,7 +1,7 @@
 # Implementation Plan
 
 **Task:** Implement Katalog Buku — FR-03 (Melihat Daftar Buku) dan FR-04 (Mencari Buku)
-**Status:** DRAFT
+**Status:** DONE
 **Created:** 2026-12-14
 **Updated:** 2026-12-14
 
@@ -66,19 +66,19 @@
 - CREATE: `VERSION_2/hooks/katalog.php`
 
 **Tasks:**
-- [ ] Buat `katalog_buku(PDO $pdo, string $q = '', string $kategori = '', string $urut = 'judul_asc'): array`.
-- [ ] Query `v_katalog_buku v JOIN buku b ON b.id = v.id`; pilih kolom view + `b.deskripsi`, `b.cover`.
-- [ ] Terapkan `WHERE` dinamis: `q` dengan lima placeholder LIKE terpisah (`judul`, `penulis`, `penerbit`, `kategori`, `isbn`); `kategori` dengan `v.kategori = :kategori`.
-- [ ] Terapkan `ORDER BY v.judul ASC|DESC` hanya dari whitelist `judul_asc`/`judul_desc`.
-- [ ] Buat `katalog_kategori(PDO $pdo): array` — `SELECT nama FROM kategori ORDER BY nama ASC`.
-- [ ] Komentar function dan FR mengikuti gaya `hooks/admin.php`.
+- [x] Buat `katalog_buku(PDO $pdo, string $q = '', string $kategori = '', string $urut = 'judul_asc'): array`.
+- [x] Query `v_katalog_buku v JOIN buku b ON b.id = v.id`; pilih kolom view + `b.deskripsi`, `b.cover`.
+- [x] Terapkan `WHERE` dinamis: `q` dengan lima placeholder LIKE terpisah (`judul`, `penulis`, `penerbit`, `kategori`, `isbn`); `kategori` dengan `v.kategori = :kategori`.
+- [x] Terapkan `ORDER BY v.judul ASC|DESC` hanya dari whitelist `judul_asc`/`judul_desc`.
+- [x] Buat `katalog_kategori(PDO $pdo): array` — `SELECT nama FROM kategori ORDER BY nama ASC`.
+- [x] Komentar function dan FR mengikuti gaya `hooks/admin.php`.
 
 **Dependencies:** View `v_katalog_buku` dan data seed sudah ada.
 
 **Validation:**
-- [ ] `php -l VERSION_2/hooks/katalog.php`.
-- [ ] Smoke test query via CLI: tanpa filter, `q=Laskar`, `kategori=Fiksi`, `urut=judul_desc`.
-- [ ] Query dengan tanda kutip (`'`) tidak error.
+- [x] `php -l VERSION_2/hooks/katalog.php`.
+- [x] Smoke test query via CLI: tanpa filter, `q=Laskar`, `kategori=Fiksi`, `urut=judul_desc`.
+- [x] Query dengan tanda kutip (`'`) tidak error.
 
 **Completion Criteria:** Helper mengembalikan baris katalog terfilter dan daftar kategori tanpa error.
 
@@ -90,32 +90,32 @@
 - MODIFY: `VERSION_2/pages/public/katalog.php`
 
 **Tasks:**
-- [ ] Tambah `declare(strict_types=1);`, `require_once` `hooks/auth.php` dan `hooks/katalog.php` di awal file.
-- [ ] Baca `q`, `kategori`, `urut` dari `$_GET` dengan default aman.
-- [ ] Panggil `katalog_buku()` dan `katalog_kategori()`.
-- [ ] Bungkus input cari + select + submit dalam `<form method="get" action="katalog.php">`; isi `value`/`selected` dari state; tambah tombol "Cari".
-- [ ] Isi opsi kategori dari tabel; hapus opsi hardcoded.
-- [ ] Ganti opsi sort menjadi `judul_asc` (Judul A-Z) dan `judul_desc` (Judul Z-A); hapus opsi rating.
-- [ ] Ganti 10 `<article>` statis dengan loop `foreach ($buku_rows as $buku)`; tampilkan `judul`, `penulis`, `penerbit`, `tahun_terbit`, `deskripsi`, `kategori`.
-- [ ] Badge tipe akses (`fisik`/`digital`/`keduanya`), stok `total_tersedia / total_koleksi`, dan indikator digital (`tersedia_digital`).
-- [ ] Sampul: `<img>` dari `b.cover` bila terisi, jika tidak placeholder (blok warna + inisial judul/ikon buku).
-- [ ] Tautan "Lihat Sekarang" → `detail.php?id=<?= (int) $buku['id'] ?>`.
-- [ ] Tambah empty state saat `$buku_rows` kosong.
-- [ ] Semua output dinamis lewat `e()`; ID numerik lewat cast `(int)`.
-- [ ] Perbaiki tautan `.html` yang file `.php`-nya ada di halaman ini; hapus `<link rel="stylesheet" href="../../styles/catalog.css" />`.
+- [x] Tambah `declare(strict_types=1);`, `require_once` `hooks/auth.php` dan `hooks/katalog.php` di awal file.
+- [x] Baca `q`, `kategori`, `urut` dari `$_GET` dengan default aman.
+- [x] Panggil `katalog_buku()` dan `katalog_kategori()`.
+- [x] Bungkus input cari + select + submit dalam `<form method="get" action="katalog.php">`; isi `value`/`selected` dari state; tambah tombol "Cari".
+- [x] Isi opsi kategori dari tabel; hapus opsi hardcoded.
+- [x] Ganti opsi sort menjadi `judul_asc` (Judul A-Z) dan `judul_desc` (Judul Z-A); hapus opsi rating.
+- [x] Ganti 10 `<article>` statis dengan loop `foreach ($buku_rows as $buku)`; tampilkan `judul`, `penulis`, `penerbit`, `tahun_terbit`, `deskripsi`, `kategori`.
+- [x] Badge tipe akses (`fisik`/`digital`/`keduanya`), stok `total_tersedia / total_koleksi`, dan indikator digital (`tersedia_digital`).
+- [x] Sampul: `<img>` dari `b.cover` bila terisi, jika tidak placeholder (blok warna + inisial judul/ikon buku).
+- [x] Tautan "Lihat Sekarang" → `detail.php?id=<?= (int) $buku['id'] ?>`.
+- [x] Tambah empty state saat `$buku_rows` kosong.
+- [x] Semua output dinamis lewat `e()`; ID numerik lewat cast `(int)`.
+- [x] Perbaiki tautan `.html` yang file `.php`-nya ada di halaman ini; hapus `<link rel="stylesheet" href="../../styles/catalog.css" />`.
 
 **Dependencies:** Phase 1.
 
 **Validation:**
-- [ ] `php -l VERSION_2/pages/public/katalog.php`.
-- [ ] `http://localhost:8000/pages/public/katalog.php` menampilkan 8 buku seed.
-- [ ] `?q=laskar` menampilkan Laskar Pelangi.
-- [ ] `?kategori=Fiksi` hanya menampilkan kategori Fiksi.
-- [ ] `?urut=judul_desc` mengurutkan judul Z-A.
-- [ ] `?q=tidakada` menampilkan empty state.
-- [ ] `?q=<script>alert(1)</script>` tidak mengeksekusi script.
-- [ ] Filter kategori/urutan tetap membawa nilai `q`.
-- [ ] Tampilan mobile dan desktop tidak rusak.
+- [x] `php -l VERSION_2/pages/public/katalog.php`.
+- [x] `http://localhost:8000/pages/public/katalog.php` menampilkan 8 buku seed.
+- [x] `?q=laskar` menampilkan Laskar Pelangi.
+- [x] `?kategori=Fiksi` hanya menampilkan kategori Fiksi.
+- [x] `?urut=judul_desc` mengurutkan judul Z-A.
+- [x] `?q=tidakada` menampilkan empty state.
+- [x] `?q=<script>alert(1)</script>` tidak mengeksekusi script.
+- [x] Filter kategori/urutan tetap membawa nilai `q`.
+- [x] Tampilan mobile dan desktop tidak rusak.
 
 **Completion Criteria:** Daftar, pencarian, filter kategori, dan urutan berjalan dari database; tidak ada error PHP/PDO.
 
@@ -127,16 +127,16 @@
 - MODIFY: `AGENTS.md`
 
 **Tasks:**
-- [ ] Pindahkan FR-03/FR-04 ke bagian "Sudah terimplementasi".
-- [ ] Perbarui catatan "halaman publik masih statis" agar hanya berlaku untuk beranda/detail.
-- [ ] Tambah `hooks/katalog.php` ke struktur direktori.
-- [ ] Hapus known gap `styles/catalog.css` bila referensinya sudah dihapus dari `katalog.php`.
+- [x] Pindahkan FR-03/FR-04 ke bagian "Sudah terimplementasi".
+- [x] Perbarui catatan "halaman publik masih statis" agar hanya berlaku untuk beranda/detail.
+- [x] Tambah `hooks/katalog.php` ke struktur direktori.
+- [x] Hapus known gap `styles/catalog.css` bila referensinya sudah dihapus dari `katalog.php`.
 
 **Dependencies:** Phase 2.
 
 **Validation:**
-- [ ] Isi `AGENTS.md` cocok dengan kondisi kode.
-- [ ] Tidak ada klaim FR-05/FR-06/FR-07 selesai.
+- [x] Isi `AGENTS.md` cocok dengan kondisi kode.
+- [x] Tidak ada klaim FR-05/FR-06/FR-07 selesai.
 
 **Completion Criteria:** Dokumentasi tidak lagi menyebut katalog sebagai dummy/statis.
 
@@ -162,38 +162,51 @@
 | Output dinamis tanpa `e()` | XSS | Wajib `e()` untuk semua teks/atribut dari DB dan `$_GET` |
 
 **Required Checks:**
-- [ ] Typecheck (`php -l` pada file yang diubah)
-- [ ] Runtime / UI behavior (8 URL uji di Phase 2)
-- [ ] Security / authorization (XSS probe, kutip pada `q`, sort whitelist)
-- [ ] Tidak ada perubahan `.env` atau kredensial
+- [x] Typecheck (`php -l` pada file yang diubah)
+- [x] Runtime / UI behavior (8 URL uji di Phase 2)
+- [x] Security / authorization (XSS probe, kutip pada `q`, sort whitelist)
+- [x] Tidak ada perubahan `.env` atau kredensial
 
 ## 8. Definition of Done
 
-- [ ] Semua phase plan selesai dan scope tidak melebar.
-- [ ] `php -l` bersih untuk file yang diubah.
-- [ ] Katalog menampilkan data database, bukan dummy.
-- [ ] Pencarian, filter kategori, dan urutan berfungsi.
-- [ ] Tidak ada tautan `.html` mati atau referensi `styles/catalog.css` di halaman katalog.
-- [ ] Semua output dinamis memakai `e()`.
-- [ ] `AGENTS.md` diperbarui.
-- [ ] Tidak ada perubahan skema/dependency.
-- [ ] Commit memakai conventional commit.
+- [x] Semua phase plan selesai dan scope tidak melebar.
+- [x] `php -l` bersih untuk file yang diubah.
+- [x] Katalog menampilkan data database, bukan dummy.
+- [x] Pencarian, filter kategori, dan urutan berfungsi.
+- [x] Tidak ada tautan `.html` mati atau referensi `styles/catalog.css` di halaman katalog.
+- [x] Semua output dinamis memakai `e()`.
+- [x] `AGENTS.md` diperbarui.
+- [x] Tidak ada perubahan skema/dependency.
+- [x] Commit memakai conventional commit.
 
 ## 9. Execution Log
 
 | Phase | Status | Actual Changes | Validation |
 |---|---|---|---|
-| 1 | PENDING | — | — |
-| 2 | PENDING | — | — |
-| 3 | PENDING | — | — |
+| 1 | DONE | `hooks/katalog.php`: `katalog_buku()` (JOIN view + buku, 5 placeholder LIKE, filter kategori, whitelist ORDER BY), `katalog_kategori()`, `katalog_urut_valid()`. | `php -l` bersih; smoke test 8/1/3/1/0 baris; kutip `'` & `" OR 1=1 --` aman. |
+| 2 | DONE | `pages/public/katalog.php`: render DB, form GET (q/kategori/urut), badge kategori+tipe akses, stok, indikator digital, cover+placeholder, empty state, `detail.php?id=`. `declare(strict_types=1)`, tautan nav `.php`, `catalog.css` dihapus. | `php -l` bersih; 200 pada semua URL uji; desc/asc benar; `q`/`kategori`/`urut` terpilih ulang; XSS ter-escape; `urut=DROP TABLE` jatuh ke default. |
+| 3 | DONE | `AGENTS.md`: FR-03/FR-04 pindah ke terimplementasi, FR-05–09 tetap belum, `hooks/katalog.php` di struktur, alur request & known gaps diperbarui. | Isi cocok dengan kode; tidak ada klaim FR-05/06/07 selesai. |
 
-**Deviations:** —
+**Deviations:**
+- `styles/catalog.css` memang tidak ada; bukan membuat file baru, referensinya dihapus dan kelas yang dipakai berasal dari Tailwind + `global.css` (sesuai constraint minimal).
+- Warna badge kategori dihitung dari `crc32(nama)` (HSL stabil) alih-alih peta warna hardcoded — lebih sedikit kode dan tetap konsisten.
+- Badge/harga rating dummy dihapus karena rating tidak ada di skema (out of scope).
+- Tautan footer legal (`privacy-policy.html`, dll.) tetap `.html` karena file `.php` tujuannya belum ada; dicatat di known gaps.
 
 ## 10. Final Report
 
-- **Summary:** —
-- **Files Changed:** —
-- **Validation:** —
-- **Limitations:** —
-- **Remaining Work:** —
-- **Commit:** —
+- **Summary:** FR-03/FR-04 selesai. Katalog publik kini membaca buku dari
+  database dengan pencarian (judul/penulis/penerbit/kategori/ISBN), filter
+  kategori, dan urutan judul A-Z/Z-A. Kartu menampilkan sampul (fallback
+  placeholder), badge kategori & tipe akses, stok fisik, indikator digital,
+  dan tautan ke `detail.php?id=`.
+- **Files Changed:** `VERSION_2/hooks/katalog.php` (baru),
+  `VERSION_2/pages/public/katalog.php`, `AGENTS.md` (lokal/ignored).
+- **Validation:** `php -l` bersih seluruh `VERSION_2`; semua URL uji 200;
+  asc/desc terverifikasi; state form dipertahankan; XSS ter-escape;
+  input `urut` liar jatuh ke default; kutip & `%`/`_` tidak memicu error.
+- **Limitations:** Tanpa pagination; `q` dengan `%`/`_` diperlakukan sebagai
+  wildcard LIKE; rating/ulasan tidak ada di skema; `detail.php` masih statis.
+- **Remaining Work:** FR-05 detail DB-backed, FR-06/07 baca/unduh digital,
+  FR-08/09 pengajuan peminjaman, pagination saat data bertambah.
+- **Commit:** `feat(katalog): tampilkan daftar & pencarian buku dari database (FR-03/04)`
