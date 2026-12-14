@@ -14,9 +14,10 @@ require_once __DIR__ . '/../../hooks/katalog.php';
 $q        = trim((string) ($_GET['q'] ?? ''));
 $kategori = trim((string) ($_GET['kategori'] ?? ''));
 $urut     = katalog_urut_valid(trim((string) ($_GET['urut'] ?? '')));
+$jenis    = katalog_jenis_valid(trim((string) ($_GET['jenis'] ?? '')));
 
 // 2. Ambil data.
-$buku_rows    = katalog_buku($pdo, $q, $kategori, $urut);
+$buku_rows    = katalog_buku($pdo, $q, $kategori, $urut, $jenis);
 $daftar_kategori = katalog_kategori($pdo);
 
 $label_akses = ['fisik' => 'Fisik', 'digital' => 'Digital', 'keduanya' => 'Fisik & Digital'];
@@ -82,7 +83,16 @@ $warna_kategori = static function (string $nama): string {
           />
         </div>
 
-        <div class="flex w-full gap-2 sm:w-auto">
+        <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+          <div class="relative min-w-0 flex-1 sm:flex-none">
+            <label for="filter-jenis" class="sr-only">Filter jenis buku</label>
+            <select id="filter-jenis" name="jenis" class="px-4">
+              <option value="" <?= $jenis === '' ? 'selected' : '' ?>>Semua Jenis</option>
+              <option value="fisik" <?= $jenis === 'fisik' ? 'selected' : '' ?>>Fisik</option>
+              <option value="digital" <?= $jenis === 'digital' ? 'selected' : '' ?>>Digital</option>
+            </select>
+          </div>
+
           <div class="relative min-w-0 flex-1 sm:flex-none">
             <label for="filter-kategori" class="sr-only">Filter kategori buku</label>
             <select id="filter-kategori" name="kategori" class="px-4">
