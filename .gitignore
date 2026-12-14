@@ -1,0 +1,14 @@
+# Agent & tooling lokal
+.agents/
+.mcp.json
+skills-lock.json
+AGENTS.md
+opencode.json
+
+# OpenSpec lokal
+openspec/
+
+# Environment lokal (lerd)
+.lerd.yaml
+.node-version
+.php-version

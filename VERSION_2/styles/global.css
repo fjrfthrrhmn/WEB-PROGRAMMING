@@ -311,6 +311,7 @@ select {
   min-width: 0;
   width: 100%;
   height: 2.5rem;
+  padding-inline: 0.75rem;
 
   border-radius: var(--radius);
   border: 1px solid var(--input);
@@ -319,8 +320,33 @@ select {
   color: var(--card-foreground);
 
   font-size: var(--text-sm);
+  cursor: pointer;
 
   outline: none;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+select:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+/* Daftar pilihan dropdown: samakan warna dengan tema terang/gelap.
+   Padding hanya berlaku di browser yang mendukung styling option. */
+select option {
+  padding: 0.5rem 0.75rem;
+
+  background-color: var(--card);
+  color: var(--card-foreground);
+
+  font-size: var(--text-sm);
+  font-family: var(--font-sans);
+}
+
+select option:checked {
+  font-weight: 600;
 }
 
 ::selection {
