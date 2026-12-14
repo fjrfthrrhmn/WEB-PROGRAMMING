@@ -1,0 +1,106 @@
+/* Gaya navbar publik DesaBaca (partials/navbar.php). */
+
+/* Pill yang bergeser mengikuti menu aktif / yang di-hover. */
+.nav-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  z-index: 0;
+
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+.nav-pill.is-ready {
+  transition:
+    transform 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    width 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill.is-ready {
+    transition: none;
+  }
+}
+
+/* Hamburger: tiga garis yang berubah jadi silang saat menu terbuka. */
+.nav-burger {
+  display: inline-flex;
+  width: 1.125rem;
+  height: 0.875rem;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.nav-burger span {
+  display: block;
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  transition:
+    transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 160ms ease;
+}
+
+.nav-burger[data-open="true"] span:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.nav-burger[data-open="true"] span:nth-child(2) {
+  opacity: 0;
+}
+
+.nav-burger[data-open="true"] span:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* Panel menu seluler: buka/tutup halus lewat grid row 0fr -> 1fr.
+   display diatur media query supaya tidak menimpa utility md:hidden. */
+.nav-mobile {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .nav-mobile {
+    display: grid;
+  }
+}
+
+.nav-mobile {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 200ms ease,
+    visibility 0s linear 280ms;
+}
+
+.nav-mobile[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 220ms ease;
+}
+
+.nav-mobile__clip {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-burger span,
+  .nav-mobile,
+  .nav-mobile[data-open="true"] {
+    transition: none;
+  }
+}
