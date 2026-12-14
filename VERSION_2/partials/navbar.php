@@ -21,7 +21,7 @@ $nav_cta_url = $nav_cta_url ?? 'katalog.php';
 $nav_kelas_aktif = 'font-medium text-foreground';
 $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
 ?>
-<link rel="stylesheet" href="../../partials/navbar.css" />
+<link rel="stylesheet" href="../../styles/navbar.css" />
 <nav
   class="bg-[var(--background)] px-6 py-4 flex items-center justify-between relative z-50 border-b border-border mx-auto w-full max-w-6xl"
 >
@@ -147,4 +147,4 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
     </div>
   </div>
 </nav>
-<script src="../../partials/navbar.js" defer></script>
+<script src="../../js/navbar.js" defer></script>
