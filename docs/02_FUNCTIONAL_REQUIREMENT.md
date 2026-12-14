@@ -18,7 +18,6 @@
 | **FR-07** | Mengunduh Buku Digital                                    | Warga     | Buku Digital | Warga dapat mengunduh buku digital jika file buku tersedia.                                                         |
 | **FR-08** | Mengajukan Peminjaman Buku Fisik                          | Warga     | Peminjaman   | Warga dapat mengajukan permohonan peminjaman buku fisik yang tersedia melalui website sebagai wadah transaksi.      |
 | **FR-09** | Melihat Daftar Pengajuan Peminjaman Saya                  | Warga     | Peminjaman   | Warga dapat melihat daftar pengajuan peminjaman buku fisik beserta statusnya.                                       |
-<!-- | **FR-10** | Mengajukan Pengembalian                                   | Warga     | Peminjaman   | Warga dapat mengajukan pengembalian buku fisik yang sedang dipinjam.                                                | -->
 | **FR-11** | Login                                                     | Pengelola | Pengguna     | Pengelola dapat masuk ke sistem menggunakan akun yang telah terdaftar.                                              |
 | **FR-12** | Logout                                                    | Pengelola | Pengguna     | Pengelola dapat keluar dari akun yang sedang digunakan.                                                             |
 | **FR-13** | Melihat Daftar Buku                                       | Pengelola | Buku         | Pengelola dapat melihat seluruh buku yang dikelola.                                                                 |
