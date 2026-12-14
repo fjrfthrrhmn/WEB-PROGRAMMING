@@ -37,58 +37,7 @@
   </head>
   <body class="bg-background text-foreground">
     <!-- Navigation -->
-    <nav
-      class="bg-[var(--background)] px-6 py-4 flex items-center justify-between relative border-b border-border mx-auto w-6xl"
-    >
-      <a href="beranda.html" class="flex gap-2 items-center">
-        <img
-          src="../../assets/logo.png"
-          alt="Logo DesaBaca"
-          class="h-12 w-auto"
-        />
-
-        <h1 class="text-xl">DesaBaca.</h1>
-      </a>
-
-      <!-- Desktop Nav Items -->
-      <div
-        class="hidden md:flex items-center bg-[var(--muted)] border border-border rounded-full px-1 py-1 gap-2"
-      >
-        <a
-          href="beranda.html"
-          class="hidden sm:block px-4 py-1.5 rounded-full text-sm transition-colors bg-[var(--card)] border border-border font-medium text-foreground hover:text-[var(--muted-foreground)]"
-          >Beranda</a
-        >
-        <a
-          href="katalog.html"
-          class="hidden sm:block px-4 py-1.5 rounded-full text-sm transition-colors text-[var(--muted-foreground)] hover:text-foreground"
-          >Katalog</a
-        >
-        <a
-          href="#layanan"
-          class="hidden sm:block px-4 py-1.5 rounded-full text-sm transition-colors text-[var(--muted-foreground)] hover:text-foreground"
-          >Layanan</a
-        >
-        <a
-          href="#tentang"
-          class="hidden sm:block px-4 py-1.5 rounded-full text-sm transition-colors text-[var(--muted-foreground)] hover:text-foreground"
-          >Tentang</a
-        >
-      </div>
-
-      <!-- Desktop CTA Button -->
-      <a
-        href="katalog.html"
-        class="hidden md:flex items-center gap-2.5 bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm font-medium pl-5 pr-2 py-2 rounded-full cursor-pointer btn btn-primary"
-      >
-        Jelajahi Koleksi
-        <span
-          class="w-7 h-7 rounded-full text-[var(--foreground)] bg-[var(--primary-foreground)] flex items-center justify-center"
-        >
-          <re-icon icon="angle-right" class="stroke-2 size-6"></re-icon>
-        </span>
-      </a>
-    </nav>
+    <?php $nav_active = 'beranda'; include __DIR__ . '/../../partials/navbar.php'; ?>
 
     <!-- Main Content -->
     <main class="space-y-20 my-30">
@@ -374,7 +323,7 @@
             </p>
           </div>
           <div>
-            <a href="katalog.html" class="underline underline-offset-2">
+            <a href="katalog.php" class="underline underline-offset-2">
               Lihat Semua Buku
               <re-icon icon="arrow-right-up"></re-icon>
             </a>
@@ -423,7 +372,7 @@
               </p>
               <div class="mt-auto flex items-center justify-between gap-2 pt-4">
                 <a
-                  href="detail.html"
+                  href="detail.php"
                   class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
                   >Lihat Sekarang
                   <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
@@ -940,153 +889,7 @@
     </main>
 
     <!-- Footer -->
-    <footer
-      class="px-6 mx-auto max-w-6xl pt-8 w-full border-t border-border bg-transparent text-[var(--muted-foreground)]"
-    >
-      <div
-        class="flex flex-col md:flex-row justify-between w-full gap-10 border-b border-border pb-6"
-      >
-        <div class="md:max-w-96">
-          <img
-            src="../../assets/logo.png"
-            alt="Logo DesaBaca"
-            class="h-12 w-auto"
-          />
-          <p class="mt-6 text-sm">
-            DesaBaca adalah platform perpustakaan desa berbasis web yang
-            membantu warga mengakses informasi koleksi, buku digital, serta
-            mengajukan peminjaman buku fisik dengan pengelolaan yang lebih
-            terpusat.
-          </p>
-        </div>
-
-        <div
-          class="flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 items-start gap-x-8 gap-y-10 lg:gap-x-10"
-        >
-          <div class="min-w-0">
-            <h2 class="font-semibold mb-5 text-[var(--foreground)]">
-              Navigasi
-            </h2>
-
-            <ul class="text-sm space-y-3">
-              <li>
-                <a
-                  href="beranda.html"
-                  class="hover:text-[var(--foreground)] transition-colors"
-                >
-                  Beranda
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#koleksi"
-                  class="hover:text-[var(--foreground)] transition-colors"
-                >
-                  Koleksi
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#layanan"
-                  class="hover:text-[var(--foreground)] transition-colors"
-                >
-                  Layanan
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#tentang"
-                  class="hover:text-[var(--foreground)] transition-colors"
-                >
-                  Tentang
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div class="min-w-0">
-            <h2 class="font-semibold mb-5 text-[var(--foreground)]">
-              Informasi
-            </h2>
-
-            <ul class="text-sm space-y-3">
-              <li>
-                <a
-                  href="privacy-policy.html"
-                  class="hover:text-[var(--foreground)] transition-colors"
-                >
-                  Kebijakan Privasi
-                </a>
-              </li>
-              <li>
-                <a
-                  href="terms-of-service.html"
-                  class="hover:text-[var(--foreground)] transition-colors"
-                >
-                  Syarat dan Ketentuan
-                </a>
-              </li>
-              <li>
-                <a
-                  href="help.html"
-                  class="hover:text-[var(--foreground)] transition-colors"
-                >
-                  Bantuan
-                </a>
-              </li>
-              <li>
-                <a
-                  href="contact.html"
-                  class="hover:text-[var(--foreground)] transition-colors"
-                >
-                  Hubungi Kami
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div class="min-w-0 col-span-2">
-            <h2 class="font-semibold mb-5 text-[var(--foreground)]">
-              Temukan Bacaan Baru
-            </h2>
-
-            <div class="text-sm space-y-2">
-              <p>
-                Jelajahi koleksi buku terbaru dan dapatkan informasi seputar
-                layanan perpustakaan DesaBaca.
-              </p>
-
-              <form class="pt-4" action="#" method="get">
-                <label for="newsletter-email" class="sr-only">
-                  Alamat email
-                </label>
-
-                <div
-                  class="flex flex-col sm:flex-row xl:flex-col 2xl:flex-row gap-2"
-                >
-                  <input
-                    id="newsletter-email"
-                    name="email"
-                    type="email"
-                    placeholder="Masukkan email"
-                    autocomplete="email"
-                    class="min-w-0 w-full h-10 px-3 rounded-[var(--radius)] border border-[var(--input)] bg-[var(--card)] text-[var(--card-foreground)] placeholder:text-[var(--muted-foreground)] outline-none focus:ring-2 focus:ring-[var(--ring)] focus:border-[var(--ring)]"
-                  />
-
-                  <button type="submit" class="btn btn-primary">
-                    Daftar
-                    <re-icon icon="send2" class="size-4 stroke-2"></re-icon>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
-      <p class="pt-4 text-start text-xs md:text-sm pb-5">
-        &copy; DesaBaca. Semua hak dilindungi.
-      </p>
-    </footer>
+    <?php include __DIR__ . '/../../partials/footer.php'; ?>
 
     <script src="https://unpkg.com/reicon/cdn/reicon.js"></script>
   </body>
