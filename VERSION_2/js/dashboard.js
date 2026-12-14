@@ -144,7 +144,7 @@
             <input type="search" placeholder="${t.searchPlaceholder}" autocomplete="off" />
           </label>
           ${t.add ? `<button type="button" class="d-btn d-btn--primary d-btn--sm"><span class="d-btn__ic">${icon(t.add.icon, "size-4 stroke-2")}</span>${t.add.label}</button>` : ""}
-          <a href="${t.viewAll.href}" class="d-btn d-btn--sm"><span class="d-btn__ic">${icon("arrow-right-up", "size-4 stroke-2")}</span>${t.viewAll.label}</a>
+          ${t.viewAll ? `<a href="${t.viewAll.href}" class="d-btn d-btn--sm"><span class="d-btn__ic">${icon("arrow-right-up", "size-4 stroke-2")}</span>${t.viewAll.label}</a>` : ""}
         </div>
       </div>
       <div class="d-twrap">

@@ -126,7 +126,7 @@ window.DASHBOARD_DATA = {
         "ID Pengguna",
         "Bergabung",
         "Peran",
-        "Login Terakhir",
+        "Login Terakhir", 
         "Status",
         "Aksi",
       ],

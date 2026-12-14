@@ -147,8 +147,10 @@ $loan_rows = admin_loan_requests($pdo);
     setRows("pengguna", <?= json_encode($user_rows, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
     setRows("buku", <?= json_encode($book_rows, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
     setRows("peminjaman", <?= json_encode($loan_rows, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+
+    window.DASHBOARD_DATA.tables.forEach((t) => { delete t.viewAll; });
   </script>
-  <script src="../../js/dashboard.js"></script>
+  <script src="../../js/dashboard.js?v=2"></script>
   <script src="https://unpkg.com/reicon/cdn/reicon.js"></script>
 </body>
 
