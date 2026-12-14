@@ -51,9 +51,84 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
       transition: none;
     }
   }
+
+  /* Hamburger: tiga garis yang berubah jadi silang saat menu terbuka. */
+  .nav-burger {
+    display: inline-flex;
+    width: 1.125rem;
+    height: 0.875rem;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .nav-burger span {
+    display: block;
+    width: 100%;
+    height: 2px;
+    border-radius: 999px;
+    background: currentColor;
+    transition:
+      transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 160ms ease;
+  }
+
+  .nav-burger[data-open="true"] span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  .nav-burger[data-open="true"] span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .nav-burger[data-open="true"] span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  /* Panel menu seluler: buka/tutup halus lewat grid row 0fr -> 1fr.
+     display diatur media query supaya tidak menimpa utility md:hidden. */
+  .nav-mobile {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    .nav-mobile {
+      display: grid;
+    }
+  }
+
+  .nav-mobile {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 200ms ease,
+      visibility 0s linear 280ms;
+  }
+
+  .nav-mobile[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 220ms ease;
+  }
+
+  .nav-mobile__clip {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-burger span,
+    .nav-mobile,
+    .nav-mobile[data-open="true"] {
+      transition: none;
+    }
+  }
 </style>
 <nav
-  class="bg-[var(--background)] px-6 py-4 flex items-center justify-between relative border-b border-border mx-auto w-6xl"
+  class="bg-[var(--background)] px-6 py-4 flex items-center justify-between relative z-50 border-b border-border mx-auto w-full max-w-6xl"
 >
   <a href="beranda.php" class="flex gap-2 items-center">
     <img
@@ -100,19 +175,128 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
     >
   </div>
 
-  <!-- Desktop CTA Button -->
-  <a
-    href="<?= htmlspecialchars($nav_cta_url, ENT_QUOTES) ?>"
-    class="hidden md:flex items-center gap-2.5 bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm font-medium pl-5 pr-2 py-2 rounded-full cursor-pointer btn btn-primary"
-  >
-    <?= htmlspecialchars($nav_cta, ENT_QUOTES) ?>
-    <span
-      class="w-7 h-7 rounded-full text-[var(--foreground)] bg-[var(--primary-foreground)] flex items-center justify-center"
+  <!-- Desktop CTA Button (dibungkus: .btn menang atas utility Tailwind) -->
+  <div class="hidden md:flex">
+    <a
+      href="<?= htmlspecialchars($nav_cta_url, ENT_QUOTES) ?>"
+      class="items-center gap-2.5 bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm font-medium pl-5 pr-2 py-2 rounded-full cursor-pointer btn btn-primary"
     >
-      <re-icon icon="angle-right" class="stroke-2 size-6"></re-icon>
+      <?= htmlspecialchars($nav_cta, ENT_QUOTES) ?>
+      <span
+        class="w-7 h-7 rounded-full text-[var(--foreground)] bg-[var(--primary-foreground)] flex items-center justify-center"
+      >
+        <re-icon icon="angle-right" class="stroke-2 size-6"></re-icon>
+      </span>
+    </a>
+  </div>
+
+  <!-- Tombol menu seluler -->
+  <button
+    id="nav-toggle"
+    type="button"
+    class="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-[var(--card)] text-[var(--foreground)] transition-colors hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+    aria-label="Buka menu navigasi"
+    aria-expanded="false"
+    aria-controls="nav-mobile"
+  >
+    <span class="nav-burger" aria-hidden="true" data-open="false">
+      <span></span>
+      <span></span>
+      <span></span>
     </span>
-  </a>
+  </button>
+
+  <!-- Menu seluler -->
+  <div
+    id="nav-mobile"
+    class="nav-mobile absolute inset-x-0 top-full z-50 px-6"
+    data-open="false"
+  >
+    <div class="nav-mobile__clip">
+      <div
+        class="mt-2 mb-3 flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-[var(--card)] p-3 shadow-lg"
+      >
+        <a
+          href="beranda.php"
+          class="flex items-center rounded-full border px-4 py-2.5 text-sm transition-colors <?= $nav_active === 'beranda' ? 'border-border bg-[var(--muted)] font-medium text-foreground' : 'border-transparent text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-foreground' ?>"
+          >Beranda</a
+        >
+        <a
+          href="katalog.php"
+          class="flex items-center rounded-full border px-4 py-2.5 text-sm transition-colors <?= $nav_active === 'katalog' ? 'border-border bg-[var(--muted)] font-medium text-foreground' : 'border-transparent text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-foreground' ?>"
+          >Katalog</a
+        >
+        <a
+          href="#layanan"
+          class="flex items-center rounded-full border border-transparent px-4 py-2.5 text-sm text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-foreground"
+          >Layanan</a
+        >
+        <a
+          href="#tentang"
+          class="flex items-center rounded-full border border-transparent px-4 py-2.5 text-sm text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-foreground"
+          >Tentang</a
+        >
+
+        <a
+          href="<?= htmlspecialchars($nav_cta_url, ENT_QUOTES) ?>"
+          class="btn btn-primary mt-2 w-full justify-center gap-2.5" style="width: 100%;"
+        >
+          <?= htmlspecialchars($nav_cta, ENT_QUOTES) ?>
+          <span
+            class="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--primary-foreground)] text-[var(--foreground)]"
+          >
+            <re-icon icon="angle-right" class="size-6 stroke-2"></re-icon>
+          </span>
+        </a>
+      </div>
+    </div>
+  </div>
 </nav>
+
+<script>
+  (() => {
+    const toggle = document.getElementById('nav-toggle');
+    const panel = document.getElementById('nav-mobile');
+    if (!toggle || !panel) return;
+
+    const burger = toggle.querySelector('.nav-burger');
+
+    const setOpen = (open) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute(
+        'aria-label',
+        open ? 'Tutup menu navigasi' : 'Buka menu navigasi',
+      );
+      panel.dataset.open = String(open);
+      if (burger) burger.dataset.open = String(open);
+    };
+
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+
+    toggle.addEventListener('click', () => setOpen(!isOpen()));
+
+    panel.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setOpen(false));
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isOpen()) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!isOpen()) return;
+      if (toggle.contains(event.target) || panel.contains(event.target)) return;
+      setOpen(false);
+    });
+
+    addEventListener('resize', () => {
+      if (innerWidth >= 768) setOpen(false);
+    });
+  })();
+</script>
 
 <script>
   (() => {
