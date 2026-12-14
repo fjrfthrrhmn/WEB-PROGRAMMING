@@ -423,18 +423,19 @@ INSERT INTO buku (kategori_id, judul, penulis, penerbit, tahun_terbit, isbn, bah
 
 -- ---------------------------------------------------------------------
 -- Data contoh: buku digital (hanya untuk buku bertipe 'digital' / 'keduanya')
--- file_path adalah contoh; ganti dengan lokasi file sebenarnya
+-- Semua baris memakai satu file contoh yang sama di storages/ebooks/;
+-- ganti file_path dengan lokasi file sebenarnya saat manajemen file tersedia.
 -- ---------------------------------------------------------------------
 INSERT INTO buku_digital (buku_id, file_path, format_file, ukuran_file)
-SELECT id, 'storage/ebook/laskar-pelangi.pdf', 'pdf', 4200 FROM buku WHERE judul = 'Laskar Pelangi';
+SELECT id, 'storages/ebooks/panduan_bernapas_untuk_pemula.pdf', 'pdf', 92 FROM buku WHERE judul = 'Laskar Pelangi';
 INSERT INTO buku_digital (buku_id, file_path, format_file, ukuran_file)
-SELECT id, 'storage/ebook/negeri-5-menara.pdf', 'pdf', 3800 FROM buku WHERE judul = 'Negeri 5 Menara';
+SELECT id, 'storages/ebooks/panduan_bernapas_untuk_pemula.pdf', 'pdf', 92 FROM buku WHERE judul = 'Negeri 5 Menara';
 INSERT INTO buku_digital (buku_id, file_path, format_file, ukuran_file)
-SELECT id, 'storage/ebook/rich-dad-poor-dad.epub', 'epub', 1900 FROM buku WHERE judul = 'Rich Dad Poor Dad';
+SELECT id, 'storages/ebooks/panduan_bernapas_untuk_pemula.pdf', 'pdf', 92 FROM buku WHERE judul = 'Rich Dad Poor Dad';
 INSERT INTO buku_digital (buku_id, file_path, format_file, ukuran_file)
-SELECT id, 'storage/ebook/atomic-habits.pdf', 'pdf', 5100 FROM buku WHERE judul = 'Atomic Habits';
+SELECT id, 'storages/ebooks/panduan_bernapas_untuk_pemula.pdf', 'pdf', 92 FROM buku WHERE judul = 'Atomic Habits';
 INSERT INTO buku_digital (buku_id, file_path, format_file, ukuran_file)
-SELECT id, 'storage/ebook/pendidikan-kaum-tertindas.pdf', 'pdf', 2700 FROM buku WHERE judul = 'Pendidikan Kaum Tertindas';
+SELECT id, 'storages/ebooks/panduan_bernapas_untuk_pemula.pdf', 'pdf', 92 FROM buku WHERE judul = 'Pendidikan Kaum Tertindas';
 
 -- ---------------------------------------------------------------------
 -- Data contoh: stok buku fisik (hanya untuk buku bertipe 'fisik' / 'keduanya')

@@ -2,4 +2,7 @@
   <Files ".env">
     Require all denied
   </Files>
+  <FilesMatch "\.(pdf|epub|mobi)$">
+    Require all denied
+  </FilesMatch>
 </IfModule>
