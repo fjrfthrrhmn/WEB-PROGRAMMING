@@ -270,7 +270,7 @@ $cover_src = $cover !== '' ? '../../' . ltrim($cover, '/') : '';
               </div>
 
               <!-- Actions -->
-              <div class="book-detail-actions">
+              <div class="book-detail-actions<?= $tipe === 'keduanya' ? ' book-detail-actions--split' : '' ?>">
                 <?php if ($ada_digital): ?>
                   <a href="<?= e($aksi_digital_url($id, 'baca')) ?>" class="btn btn-primary">
                     <re-icon icon="book-open" class="size-5 stroke-2"></re-icon>

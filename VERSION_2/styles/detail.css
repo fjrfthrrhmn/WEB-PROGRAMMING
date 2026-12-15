@@ -236,3 +236,35 @@
     transform: none;
   }
 }
+
+/* Mobile: Fisik & Digital = 2 baris aksi */
+.book-detail-actions--split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.book-detail-actions--split > .btn {
+  min-width: 0;
+  width: 100%;
+}
+
+.book-detail-actions--split > .book-share-button {
+  justify-self: end;
+}
+
+@media (min-width: 640px) {
+  .book-detail-actions--split {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .book-detail-actions--split > .btn {
+    width: auto;
+  }
+
+  .book-detail-actions--split > .book-share-button {
+    justify-self: auto;
+  }
+}
