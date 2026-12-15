@@ -84,11 +84,11 @@ $bisa_batal = $status === 'diajukan';
     <link rel="stylesheet" href="../../styles/global.css" />
     <link rel="stylesheet" href="../../styles/layouts.css" />
   </head>
-  <body class="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+  <body class="min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)]">
     <!-- Navbar (avatar akun berisi menu Riwayat & Keluar) -->
     <?php $nav_active = 'riwayat'; include __DIR__ . '/../../partials/navbar.php'; ?>
 
-    <main class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
       <!-- Breadcrumb -->
       <nav class="mb-6 flex items-center gap-1.5 text-sm text-[var(--muted-foreground)]" aria-label="Breadcrumb">
         <a href="riwayat.php" class="transition-colors hover:text-[var(--foreground)]">Riwayat</a>

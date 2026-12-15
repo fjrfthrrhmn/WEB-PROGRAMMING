@@ -94,11 +94,11 @@ $riwayat_url = static fn (string $status, int $hal): string => 'riwayat.php?stat
     <link rel="stylesheet" href="../../styles/global.css" />
     <link rel="stylesheet" href="../../styles/layouts.css" />
   </head>
-  <body class="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+  <body class="min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)]">
     <!-- Navbar (avatar akun berisi menu Riwayat & Keluar) -->
     <?php $nav_active = 'riwayat'; include __DIR__ . '/../../partials/navbar.php'; ?>
 
-    <main class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
       <div class="max-w-2xl">
         <h1 class="text-3xl font-normal font-serif tracking-tight sm:text-4xl">Riwayat Peminjaman</h1>
         <p class="mt-3 leading-relaxed text-[var(--muted-foreground)]">
