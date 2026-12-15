@@ -1,7 +1,7 @@
 # Implementation Plan
 
 **Task:** FR-08 — Warga mengajukan peminjaman buku fisik lewat modal di halaman detail
-**Status:** `DRAFT`
+**Status:** `DONE`
 **Created:** `2026-12-15`
 **Updated:** `2026-12-15`
 
@@ -232,17 +232,17 @@
 
 | Phase | Status | Actual Changes | Validation |
 |---|---|---|---|
-| 1 | PENDING | — | — |
-| 2 | PENDING | — | — |
-| 3 | PENDING | — | — |
+| 1 | DONE | Tambah `VERSION_2/hooks/warga.php`: `warga_pengaturan_peminjaman()`, `warga_perpustakaan_stok()`, `warga_peminjaman_aktif()`, `warga_peminjaman_duplikat()`, `warga_peminjaman_kode()`, `warga_peminjaman_ajukan()` (validasi + transaksi insert `peminjaman`/`detail_peminjaman`/`log_aktivitas`, retry kode `23000`). | `php -l` bersih; smoke PHP: stok/perpus OK, limit/duplikat/digital ditolak, ajukan sukses menghasilkan kode+baris+log (data uji dibersihkan). |
+| 2 | DONE | Ubah `VERSION_2/pages/public/detail.php`: POST `aksi=ajukan_peminjaman` + `require_role(['warga'])` + flash PRG redirect; tombol kondisional (tamu link login, warga modal, pengelola/admin tidak tampil, buku digital/stok kosong tidak tampil); modal form + modal sukses; JS buka/tutup/focus/disable submit. | `php -l` bersih; render harness CLI: guest dapat link login tanpa modal, warga dapat trigger+modal+nama perpustakaan, pengelola/admin tanpa tombol, buku digital-only tanpa tombol. |
+| 3 | DONE | Tambah `@keyframes modal-in` di `VERSION_2/styles/detail.css`; update status FR-08 di `AGENTS.md`. | `find VERSION_2 -name '*.php' -print0 | xargs -0 -n1 php -l` bersih; skema DB tidak berubah. |
 
-**Deviations:** —
+**Deviations:** Tidak ada perubahan skema/ERD. Tes sukses fungsi dilakukan dengan user sementara lalu dibersihkan (seed warga sudah punya 3 peminjaman aktif). Server HTTP `php -S` tidak bisa dibind di lingkungan uji CLI ini; perilaku render diverifikasi lewat harness PHP CLI (`include` dengan session/GET simulasi).
 
 ## 10. Final Report
 
-- **Summary:** —
-- **Files Changed:** —
-- **Validation:** —
-- **Limitations:** —
-- **Remaining Work:** —
-- **Commit:** —
+- **Summary:** FR-08 terimplementasi. Warga login dapat ajukan peminjaman buku fisik dari `detail.php` lewat modal; data tersimpan atomik (`peminjaman` + `detail_peminjaman` + `log_aktivitas`) dengan kode `PJM-YYYYMMDD-NNNN`. Stok tidak dikurangi.
+- **Files Changed:** `VERSION_2/hooks/warga.php`, `VERSION_2/pages/public/detail.php`, `VERSION_2/styles/detail.css`, `AGENTS.md`, `docs/00-plan/m5-fr08-ajukan-peminjaman.md`.
+- **Validation:** `php -l` semua file PHP VERSION_2 bersih. Smoke function: perpustakaan/stok terbaca, limit aktif/duplikat/digital-only ditolak, ajukan sukses tercatat lalu dibersihkan. Render harness: tamu->login link, warga->modal+trigger, pengelola/admin->tanpa tombol, digital-only->tanpa tombol.
+- **Limitations:** Stok tidak direservasi saat pengajuan (by design; FR-18 cek ulang). Tidak ada token CSRF (risiko repo-wide, pola existing). `php -S` bind tidak bisa diuji di lingkungan ini; butuh uji HTTP manual di browser/lerd.
+- **Remaining Work:** FR-09 riwayat/pembatalan warga, FR-17/18/19 pemrosesan pengelola, mekanisme CSRF repo-wide.
+- **Commit:** belum dibuat (menunggu instruksi user).
