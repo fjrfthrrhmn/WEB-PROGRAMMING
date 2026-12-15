@@ -1,0 +1,248 @@
+# Implementation Plan
+
+**Task:** FR-08 — Warga mengajukan peminjaman buku fisik lewat modal di halaman detail
+**Status:** `DRAFT`
+**Created:** `2026-12-15`
+**Updated:** `2026-12-15`
+
+## 1. Discovery
+
+- [x] `AGENTS.md` dan dokumentasi relevan dibaca.
+- [x] Arsitektur dan konvensi proyek diperiksa.
+- [x] Codebase dan reusable patterns diperiksa.
+- [x] API / data contracts diperiksa jika relevan.
+
+**Findings:**
+- Relevant files:
+  - `VERSION_2/pages/public/detail.php` — FR-05 sudah DB-backed; tombol "Ajukan Peminjaman" masih mengarah ke `../auth/login.php` untuk semua kondisi.
+  - `VERSION_2/hooks/warga.php` — kosong, tempat query FR-08.
+  - `VERSION_2/hooks/auth.php` — `e()`, `current_user()`, `require_role()`, `dashboard_for()`.
+  - `VERSION_2/hooks/katalog.php` — pola function `snake_case` + `PDO` prepared statement yang akan diikuti.
+  - `VERSION_2/pages/auth/login.php` — pola modal `<dialog>` native + Tailwind (`backdrop:`, `motion-safe:animate-[modal-in...]`, `showModal()`, tombol `[data-close]`).
+  - `VERSION_2/styles/detail.css` — stylesheet halaman detail; belum punya `@keyframes modal-in`.
+  - `VERSION_2/db/database.sql` — skema `peminjaman`, `detail_peminjaman`, `stok_buku`, `perpustakaan`, `log_aktivitas`, `pengaturan_sistem`, view `v_riwayat_peminjaman`.
+- Current behavior: tamu dan warga login sama-sama diarahkan ke `login.php` saat menekan "Ajukan Peminjaman". Tidak ada form pengajuan, tidak ada insert ke `peminjaman`.
+- Dependencies: `hooks/connect.php` (PDO), `hooks/auth.php` (session & guard), `hooks/katalog.php` (data buku untuk modal), `pengaturan_sistem` (batas peminjaman).
+- Limitations:
+  - `VERSION_2/index.php` masih kosong; semua halaman diakses langsung (`detail.php?id=N`).
+  - Dashboard warga masih dummy; FR-09 (daftar pengajuan) belum ada.
+  - Repo tidak punya mekanisme CSRF; form login juga tanpa token.
+
+**Keputusan hasil eksplorasi:**
+1. Satu buku per pengajuan, dibuka dari halaman detail. `detail_peminjaman.jumlah = 1`.
+2. Stok hanya dicek saat pengajuan; `stok_buku.jumlah_tersedia` tidak diubah. Pengurangan/serah-terima milik FR-18/FR-19.
+3. Perpustakaan dipilih otomatis: perpustakaan aktif pertama yang punya stok untuk buku itu; modal menampilkan nama, alamat, jam operasional.
+4. Validasi server: stok > 0, tipe akses bukan `digital`, tidak ada pengajuan aktif untuk buku yang sama, jumlah peminjaman aktif < `maks_pinjaman_aktif`.
+5. Setelah sukses: modal sukses berisi kode pengajuan, tetap di halaman detail.
+
+## 2. Task Understanding
+
+- **Problem:** Warga belum bisa mengajukan peminjaman buku fisik dari website; tombol yang ada hanya mengarah ke login tanpa alur lanjutan.
+- **Expected Outcome:** Warga yang sudah login membuka modal dari halaman detail, mengirim pengajuan, mendapat kode `PJM-YYYYMMDD-NNNN`, dan baris `peminjaman` + `detail_peminjaman` + `log_aktivitas` tercatat.
+- **Behavior Changes:**
+  - Tamu: tombol "Ajukan Peminjaman" tetap mengarah ke `login.php`.
+  - Warga: tombol membuka modal form.
+  - Pengelola/admin: tombol pengajuan tidak ditampilkan (bukan aktor FR-08).
+  - Buku `digital` saja atau stok 0: tombol pengajuan tidak ditampilkan.
+- **Out of Scope:** FR-09 (daftar/riwayat pengajuan warga), FR-17/18/19 (pemrosesan pengelola), perubahan stok, pembatalan pengajuan oleh warga, notifikasi, upload/pengelolaan buku.
+
+## 3. Technical Approach
+
+- **Selected Approach:** POST ke `detail.php` sendiri dengan pola Post/Redirect/Get, logika data di `hooks/warga.php`, modal memakai `<dialog>` native seperti `login.php`. Tidak menambah dependency, tidak menambah front controller.
+- **Architecture:**
+  - `hooks/warga.php` — kumpulan function data FR-08 (pengaturan, ketersediaan perpustakaan, hitung aktif, cek duplikat, generator kode, insert transaksi).
+  - `pages/public/detail.php` — handler POST sebelum output HTML, data modal, markup dua dialog, JS buka/tutup.
+  - `styles/detail.css` — `@keyframes modal-in` dan sedikit aturan form modal.
+- **Data Flow:**
+  1. `GET detail.php?id=N` → data buku + perpustakaan berstok → tombol membuka modal.
+  2. `POST detail.php?id=N` (`aksi=ajukan_peminjaman`) → `require_role(['warga'])` → validasi server → insert dalam transaksi → set session flash → redirect `detail.php?id=N`.
+  3. `GET` hasil redirect membaca dan menghapus flash → modal sukses/gagal tampil otomatis.
+- **Database / API:** tanpa perubahan skema. Insert ke `peminjaman` (`status='diajukan'`, `tanggal_pengajuan=NOW()`, `batas_ambil=NULL`), `detail_peminjaman` (`jumlah=1`), `log_aktivitas` (`aktivitas='ajukan_peminjaman'`).
+- **UI / State:** `<dialog id="modal-peminjaman">` untuk form + pesan error, `<dialog id="modal-peminjaman-sukses">` untuk kode pengajuan. Fokus kembali ke tombol pemicu saat ditutup.
+- **Security:** guard role sebelum output, prepared statement untuk semua query, `e()` untuk semua output, POST-only, validasi ulang stok/duplikat di server (bukan hanya di UI).
+
+**Kontrak function `hooks/warga.php`:**
+
+| Function | Kontrak |
+|---|---|
+| `warga_pengaturan_peminjaman(PDO $pdo): array` | Baca `durasi_pinjam_hari`, `maks_buku_per_pinjam`, `maks_pinjaman_aktif`, `batas_ambil_hari` dari `pengaturan_sistem`; fallback default 7/3/3/2 bila baris tidak ada. |
+| `warga_perpustakaan_stok(PDO $pdo, int $buku_id): ?array` | Perpustakaan `status='aktif'` pertama yang punya `stok_buku.jumlah_tersedia > 0` untuk buku itu; kolom `id, nama, alamat, jam_operasional, jumlah_tersedia`; `null` bila tidak ada. |
+| `warga_peminjaman_aktif(PDO $pdo, int $user_id): int` | Jumlah `peminjaman` user dengan status `IN ('diajukan','disetujui','dipinjam')`. |
+| `warga_peminjaman_duplikat(PDO $pdo, int $user_id, int $buku_id): bool` | Ada `detail_peminjaman` untuk buku itu pada `peminjaman` user berstatus aktif. |
+| `warga_peminjaman_kode(PDO $pdo): string` | `PJM-YYYYMMDD-NNNN`: ambil `MAX(kode_peminjaman)` hari ini, increment, `str_pad(..., 4, '0', STR_PAD_LEFT)`. |
+| `warga_peminjaman_ajukan(PDO $pdo, int $user_id, int $buku_id, string $catatan = ''): array` | Return `['ok' => bool, 'kode' => ?string, 'pesan' => string]`. Validasi ulang di dalam, insert header + detail + log dalam satu transaksi, retry maksimal 3x bila `kode_peminjaman` bentrok (`23000`). |
+
+**Aturan validasi `warga_peminjaman_ajukan()` (urutan):**
+1. Buku ada dan `tipe_akses IN ('fisik','keduanya')`.
+2. `warga_perpustakaan_stok()` tidak `null`.
+3. `warga_peminjaman_duplikat()` false.
+4. `warga_peminjaman_aktif()` < `maks_pinjaman_aktif`.
+5. `catatan` di-trim, dipotong maksimal 500 karakter.
+6. Semua gagal → `ok=false` dengan pesan Bahasa Indonesia; tidak ada baris tersimpan.
+
+## 4. Scope & Constraints
+
+**In Scope:**
+- `hooks/warga.php` — function data FR-08.
+- `pages/public/detail.php` — handler POST, data modal, markup modal, JS.
+- `styles/detail.css` — keyframe dan gaya modal form.
+- `AGENTS.md` — perbarui status FR-08 setelah implementasi tervalidasi.
+- `docs/00-plan/m5-fr08-ajukan-peminjaman.md` — Execution Log & Final Report.
+
+**Out of Scope:**
+- Perubahan skema database atau `db/database.sql` (tidak perlu; `docs/03_ERD.md` tidak berubah).
+- FR-09, FR-17, FR-18, FR-19, dashboard warga/pengelola.
+- Pengurangan/penambahan `stok_buku`.
+- Keranjang multi-buku, pembatalan oleh warga, notifikasi.
+- Front controller/router, Composer, npm, framework test.
+- Perubahan pada `login.php`, `auth.php`, `katalog.php`.
+
+**Constraints:**
+- PHP 8.5 native, PDO MySQL, prepared statement.
+- Tailwind v4 CDN + CSS variables; urutan stylesheet `global.css` → `layouts.css` → `library.css` → `detail.css`.
+- Teks UI dan komentar Bahasa Indonesia.
+- Minimal diff; pola function mengikuti `hooks/katalog.php`, pola modal mengikuti `login.php`.
+
+## 5. Implementation Phases
+
+### Phase 1 — Function data FR-08
+
+**Objective:** Semua query dan aturan FR-08 tersedia di `hooks/warga.php`, terpisah dari markup.
+
+**Files:**
+- MODIFY: `VERSION_2/hooks/warga.php`
+
+**Tasks:**
+- [ ] Tulis header docblock: daftar function, keterangan FR-08, catatan prepared statement.
+- [ ] Implementasi `warga_pengaturan_peminjaman()` dengan fallback default.
+- [ ] Implementasi `warga_perpustakaan_stok()` (join `stok_buku` + `perpustakaan`, urut `jumlah_tersedia DESC, pp.id ASC`, `LIMIT 1`).
+- [ ] Implementasi `warga_peminjaman_aktif()` dan `warga_peminjaman_duplikat()`.
+- [ ] Implementasi `warga_peminjaman_kode()` dengan format `PJM-YYYYMMDD-NNNN`.
+- [ ] Implementasi `warga_peminjaman_ajukan()`: `beginTransaction()`, validasi berurutan, insert `peminjaman`, `detail_peminjaman`, `log_aktivitas`, `commit()`; `rollBack()` + pesan pada kegagalan; retry kode bentrok.
+- [ ] Pastikan `log_aktivitas` mencatat `aktivitas='ajukan_peminjaman'`, deskripsi berisi kode + judul, dan `ip_address` dari `$_SERVER['REMOTE_ADDR']` bila ada.
+
+**Dependencies:** skema database existing (tidak ada perubahan).
+
+**Validation:**
+- [ ] `php -l VERSION_2/hooks/warga.php` bersih.
+- [ ] Panggil function lewat `php -r` atau halaman sementara: `warga_perpustakaan_stok()` mengembalikan Perpustakaan Desa Sukamaju untuk "Negeri 5 Menara", `null` untuk "Atomic Habits".
+- [ ] `warga_peminjaman_ajukan()` pada user uji menghasilkan satu baris `peminjaman` + satu `detail_peminjaman` + satu `log_aktivitas`.
+
+**Completion Criteria:** Semua function dapat dipanggil tanpa error, validasi menolak kasus stok 0 / duplikat / batas aktif, dan insert atomik.
+
+### Phase 2 — Modal pengajuan di halaman detail
+
+**Objective:** Warga dapat mengajukan dari `detail.php` lewat modal; tamu tetap diarahkan ke login.
+
+**Files:**
+- MODIFY: `VERSION_2/pages/public/detail.php`
+
+**Tasks:**
+- [ ] Tambah `require_once __DIR__ . '/../../hooks/warga.php';` dan handler POST sebelum output HTML.
+- [ ] Handler POST: hanya `aksi=ajukan_peminjaman`, `require_role(['warga'])`, ambil `buku_id` (int) dan `catatan` dari `$_POST`, panggil `warga_peminjaman_ajukan()`, simpan flash ke `$_SESSION['flash_peminjaman']`, `header('Location: detail.php?id=' . $id)`, `exit`.
+- [ ] Baca dan `unset()` flash setelah data buku dimuat; siapkan `$perpus_stok` lewat `warga_perpustakaan_stok()`.
+- [ ] Ubah blok tombol "Ajukan Peminjaman": tamu → `<a href="../auth/login.php">`; warga → `<button type="button" data-open-peminjaman>`; role lain atau stok habis → tombol tidak dirender.
+- [ ] Tambah `<dialog id="modal-peminjaman">`: judul, ringkasan buku (judul + penulis), info "Ambil di" (nama, alamat, jam operasional), textarea `catatan` (opsional, `maxlength="500"`), kotak error (tampil bila flash gagal), tombol Batal `[data-close]` dan Kirim.
+- [ ] Form modal: `method="post"` ke `detail.php?id=<?= $id ?>`, hidden `aksi=ajukan_peminjaman` dan `buku_id`.
+- [ ] Tambah `<dialog id="modal-peminjaman-sukses">`: kode pengajuan, status "Menunggu verifikasi pengelola", tombol Tutup.
+- [ ] JS IIFE: buka modal form, tutup lewat `[data-close]`/Escape/klik backdrop, fokus kembali ke tombol pemicu, disable tombol submit saat submit, buka modal sukses bila flash sukses, buka modal form + tampilkan pesan bila flash gagal.
+- [ ] Pastikan `aria-labelledby`/`aria-describedby` terpasang dan modal hanya dirender saat buku ditemukan.
+
+**Dependencies:** Phase 1.
+
+**Validation:**
+- [ ] `php -l VERSION_2/pages/public/detail.php` bersih.
+- [ ] Tamu membuka `detail.php?id=<Negeri 5 Menara>` → tombol mengarah ke `login.php`, tanpa modal.
+- [ ] Login warga → tombol membuka modal, data buku dan perpustakaan benar.
+- [ ] Submit → redirect ke `detail.php?id=...`, modal sukses tampil dengan kode baru.
+- [ ] Refresh halaman hasil redirect → tidak ada pengajuan ganda.
+- [ ] Submit buku yang sudah aktif → modal form terbuka dengan pesan penolakan.
+- [ ] Login pengelola/admin → tombol pengajuan tidak ada, tombol share tetap berfungsi.
+
+**Completion Criteria:** Alur FR-08 berjalan end-to-end untuk warga dan tidak mengubah perilaku tamu maupun role lain.
+
+### Phase 3 — Gaya modal, dokumentasi, dan validasi akhir
+
+**Objective:** Modal konsisten dengan tema dan status proyek terdokumentasi.
+
+**Files:**
+- MODIFY: `VERSION_2/styles/detail.css`
+- MODIFY: `AGENTS.md`
+- MODIFY: `docs/00-plan/m5-fr08-ajukan-peminjaman.md`
+
+**Tasks:**
+- [ ] Tambah `@keyframes modal-in` dan aturan minimal untuk `.peminjaman-form` (spacing field, textarea `resize: vertical`, `min-height`).
+- [ ] Cek mode gelap: gunakan token `--card`, `--border`, `--muted-foreground`, `--destructive`.
+- [ ] Perbarui bagian "Status Functional Requirement" di `AGENTS.md`: FR-08 terimplementasi dengan catatan stok tidak dikurangi.
+- [ ] Isi Execution Log dan Final Report plan ini.
+
+**Dependencies:** Phase 2.
+
+**Validation:**
+- [ ] `find VERSION_2 -name '*.php' -print0 | xargs -0 -n1 php -l` bersih.
+- [ ] Modal tampil benar di viewport 360px dan desktop; tidak ada horizontal scroll.
+- [ ] Escape, klik backdrop, dan tombol Batal menutup modal; fokus kembali ke tombol pemicu.
+- [ ] `docs/03_ERD.md` tidak berubah karena tidak ada perubahan skema.
+
+**Completion Criteria:** Tampilan modal rapi di terang/gelap dan mobile, dokumentasi status FR-08 diperbarui.
+
+## 6. File Map
+
+| File | Action | Purpose | Phase |
+|---|---|---|---|
+| `VERSION_2/hooks/warga.php` | MODIFY | Function data FR-08: pengaturan, stok perpustakaan, aktif, duplikat, kode, insert transaksi | 1 |
+| `VERSION_2/pages/public/detail.php` | MODIFY | Handler POST/PRG, tombol kondisional, dua modal, JS | 2 |
+| `VERSION_2/styles/detail.css` | MODIFY | `@keyframes modal-in` dan gaya form modal | 3 |
+| `AGENTS.md` | MODIFY | Status FR-08 | 3 |
+| `docs/00-plan/m5-fr08-ajukan-peminjaman.md` | MODIFY | Execution Log & Final Report | 3 |
+
+## 7. Risks & Validation
+
+| Risk / Edge Case | Impact | Mitigation |
+|---|---|---|
+| Seed `warga@desabaca.id` sudah punya 3 peminjaman aktif (diajukan, disetujui, dipinjam) | Jalur sukses tidak bisa diuji dengan akun seed | Uji batas aktif dengan akun seed; uji sukses dengan warga kedua atau ubah status satu baris seed secara lokal. Jangan ubah `db/database.sql` di scope ini. |
+| Stok tidak direservasi | Dua warga bisa mengajukan eksemplar terakhir | Dicatat sebagai keputusan; FR-18 wajib cek ulang stok saat menyetujui. |
+| `kode_peminjaman` bentrok saat pengajuan bersamaan | Insert gagal | Retry maksimal 3x pada SQLSTATE `23000`, lalu pesan "Coba lagi". |
+| Double submit / refresh | Dua pengajuan identik | PRG + cek duplikat di server. |
+| `require_role()` redirect untuk POST | Pengajuan tamu tidak pernah tersimpan | Tombol tamu tetap link login; handler tetap memanggil guard sebelum output. |
+| Buku `digital` saja atau stok 0 | Tombol pengajuan membingungkan | Tombol tidak dirender bila `$tipe === 'digital'` atau `$perpus_stok === null`. |
+| Tidak ada CSRF token di repo | Form bisa dipicu lintas situs | Dicatat sebagai risiko repo-wide; di luar scope, perlu perubahan terpisah. |
+| `catatan` terlalu panjang | Data tidak rapi | `maxlength="500"` di UI + `mb_substr` di server. |
+| Modal `<dialog>` di browser lama | Modal tidak tampil | `<dialog>` didukung semua browser modern; tidak perlu polyfill. |
+| `batas_ambil` NULL saat diajukan | Warga tidak tahu batas ambil | Pengelola mengisi saat menyetujui (FR-18); modal hanya menampilkan status "Menunggu verifikasi pengelola". |
+
+**Required Checks:**
+- [ ] Typecheck — tidak ada (PHP native).
+- [ ] Lint — `php -l` untuk file yang diubah.
+- [ ] Tests — tidak ada test framework; uji manual HTTP.
+- [ ] Build — tidak ada build step.
+- [ ] Runtime / UI behavior — alur tamu, warga, pengelola/admin; modal terang/gelap; mobile.
+- [ ] Security / authorization — guard role, prepared statement, `e()`, POST-only, validasi server.
+
+## 8. Definition of Done
+
+- [ ] All approved phases completed.
+- [ ] Implementation follows approved scope.
+- [ ] Relevant validations pass.
+- [ ] No unauthorized changes.
+- [ ] Existing architecture is preserved.
+- [ ] Documentation updated if necessary.
+
+## 9. Execution Log
+
+| Phase | Status | Actual Changes | Validation |
+|---|---|---|---|
+| 1 | PENDING | — | — |
+| 2 | PENDING | — | — |
+| 3 | PENDING | — | — |
+
+**Deviations:** —
+
+## 10. Final Report
+
+- **Summary:** —
+- **Files Changed:** —
+- **Validation:** —
+- **Limitations:** —
+- **Remaining Work:** —
+- **Commit:** —
