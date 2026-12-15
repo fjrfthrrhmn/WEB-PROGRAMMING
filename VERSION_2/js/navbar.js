@@ -42,6 +42,43 @@
     });
   }
 
+  // Dropdown avatar akun.
+  const avatarBtn = document.getElementById('nav-avatar');
+  const userMenu = document.getElementById('nav-user-menu');
+
+  if (avatarBtn && userMenu) {
+    const menuOpen = () => avatarBtn.getAttribute('aria-expanded') === 'true';
+
+    const setMenu = (open) => {
+      avatarBtn.setAttribute('aria-expanded', String(open));
+      // hidden + data-open diselaraskan: tahan terhadap cache JS/CSS lama.
+      userMenu.hidden = !open;
+      userMenu.dataset.open = String(open);
+    };
+
+    avatarBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setMenu(!menuOpen());
+    });
+
+    userMenu.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setMenu(false));
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!menuOpen()) return;
+      if (avatarBtn.contains(event.target) || userMenu.contains(event.target)) return;
+      setMenu(false);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menuOpen()) {
+        setMenu(false);
+        avatarBtn.focus();
+      }
+    });
+  }
+
   const menu = document.getElementById('nav-menu');
   if (!menu) return;
 
@@ -49,7 +86,7 @@
   const items = [...menu.querySelectorAll('[data-nav-item]')];
   if (!pill || !items.length) return;
 
-  const active = menu.querySelector('[data-nav-active]') || items[0];
+  const active = menu.querySelector('[data-nav-active]');
 
   const itemVisible = (item) => item.offsetParent !== null;
 

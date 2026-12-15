@@ -1,3 +1,12 @@
+<?php
+declare(strict_types=1);
+
+// Sesi agar navbar bisa menampilkan avatar saat sudah login (tanpa koneksi DB).
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+    session_start();
+}
+?>
 <!doctype html>
 <html lang="id">
   <head>

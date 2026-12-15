@@ -51,7 +51,7 @@ $warna_kategori = static function (string $nama): string {
     <link rel="stylesheet" href="../../styles/layouts.css" />
   </head>
   <body>
-    <?php $nav_active = 'katalog'; $nav_cta = 'Mulai Membaca'; $nav_cta_url = '../auth/login.php'; include __DIR__ . '/../../partials/navbar.php'; ?>
+    <?php $nav_active = 'katalog'; include __DIR__ . '/../../partials/navbar.php'; ?>
 
     <section id="koleksi" class="mx-auto max-w-6xl px-6 mt-20 mb-30">
       <div class="mb-8 max-w-2xl">
