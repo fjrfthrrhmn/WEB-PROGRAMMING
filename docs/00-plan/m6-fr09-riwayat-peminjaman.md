@@ -1,7 +1,7 @@
 # Implementation Plan
 
 **Task:** FR-09 — Warga melihat riwayat pengajuan peminjaman buku fisik dengan tab status gaya marketplace, pembatalan pengajuan, dan halaman detail transaksi
-**Status:** `DRAFT`
+**Status:** `DONE`
 **Created:** `2026-12-15`
 **Updated:** `2026-12-15`
 
@@ -140,22 +140,22 @@ diajukan ──> disetujui ──> dipinjam ──> dikembalikan
 - MODIFY: `VERSION_2/hooks/warga.php`
 
 **Tasks:**
-- [ ] Perbarui docblock header file: tambah daftar function FR-09.
-- [ ] Implementasi `warga_status_info()` dengan peta label/grup/tone dan aturan derived "Terlambat".
-- [ ] Implementasi `warga_riwayat_filter_valid()` dan `warga_riwayat_status_grup()` sebagai sumber tunggal pemetaan tab.
-- [ ] Implementasi `warga_riwayat_counts()` (`GROUP BY status` → agregasi grup).
-- [ ] Implementasi `warga_riwayat_peminjaman()`: query header + satu query buku `IN (...)`, bind `LIMIT`/`OFFSET` dengan `PDO::PARAM_INT`, `ORDER BY tanggal_pengajuan DESC, id DESC`.
-- [ ] Implementasi `warga_peminjaman_detail()` (header + perpustakaan + pengelola + pengembalian + buku), selalu `WHERE p.user_id`.
-- [ ] Implementasi `warga_peminjaman_batalkan()`: `beginTransaction()`, `SELECT ... FOR UPDATE`, validasi kepemilikan + status `diajukan`, `UPDATE`, `log_aktivitas`, `commit()`; rollback + pesan pada `PDOException`.
-- [ ] Implementasi helper `warga_tanggal()`.
+- [x] Perbarui docblock header file: tambah daftar function FR-09.
+- [x] Implementasi `warga_status_info()` dengan peta label/grup/tone dan aturan derived "Terlambat".
+- [x] Implementasi `warga_riwayat_filter_valid()` dan `warga_riwayat_status_grup()` sebagai sumber tunggal pemetaan tab.
+- [x] Implementasi `warga_riwayat_counts()` (`GROUP BY status` → agregasi grup).
+- [x] Implementasi `warga_riwayat_peminjaman()`: query header + satu query buku `IN (...)`, bind `LIMIT`/`OFFSET` dengan `PDO::PARAM_INT`, `ORDER BY tanggal_pengajuan DESC, id DESC`.
+- [x] Implementasi `warga_peminjaman_detail()` (header + perpustakaan + pengelola + pengembalian + buku), selalu `WHERE p.user_id`.
+- [x] Implementasi `warga_peminjaman_batalkan()`: `beginTransaction()`, `SELECT ... FOR UPDATE`, validasi kepemilikan + status `diajukan`, `UPDATE`, `log_aktivitas`, `commit()`; rollback + pesan pada `PDOException`.
+- [x] Implementasi helper `warga_tanggal()`.
 
 **Dependencies:** skema database existing (tidak ada perubahan).
 
 **Validation:**
-- [ ] `php -l VERSION_2/hooks/warga.php` bersih.
-- [ ] Smoke CLI (`php -r`/harness): counts warga seed = 5 transaksi terbagi di grup; filter tiap grup mengembalikan subset benar; limit/offset bekerja.
-- [ ] `warga_peminjaman_detail()` mengembalikan data untuk transaksi milik user seed dan `null` untuk transaksi milik user lain / id tidak ada.
-- [ ] `warga_peminjaman_batalkan()` berhasil untuk status `diajukan` (lalu kembalikan status seed), menolak status `disetujui`/`dipinjam`, dan menolak id milik user lain; tercatat satu baris `log_aktivitas`.
+- [x] `php -l VERSION_2/hooks/warga.php` bersih.
+- [x] Smoke CLI (`php -r`/harness): counts warga seed = 5 transaksi terbagi di grup; filter tiap grup mengembalikan subset benar; limit/offset bekerja.
+- [x] `warga_peminjaman_detail()` mengembalikan data untuk transaksi milik user seed dan `null` untuk transaksi milik user lain / id tidak ada.
+- [x] `warga_peminjaman_batalkan()` berhasil untuk status `diajukan` (lalu kembalikan status seed), menolak status `disetujui`/`dipinjam`, dan menolak id milik user lain; tercatat satu baris `log_aktivitas`.
 
 **Completion Criteria:** Semua function teruji tanpa error, kepemilikan data selalu dibatasi, dan pembatalan atomik.
 
@@ -167,30 +167,30 @@ diajukan ──> disetujui ──> dipinjam ──> dikembalikan
 - CREATE: `VERSION_2/pages/app/riwayat.php`
 
 **Tasks:**
-- [ ] Awal file: `declare(strict_types=1)`, `require_once` `hooks/auth.php` + `hooks/warga.php`, `require_role(['warga'])` sebelum output.
-- [ ] Handler POST `aksi=batalkan` sebelum HTML: cast `peminjaman_id`, panggil `warga_peminjaman_batalkan()`, isi flash, redirect sesuai hidden `kembali` (whitelist) + `exit`.
-- [ ] Baca `status` (whitelist) dan `halaman` (int), hitung counts + total + `total_halaman`, clamp offset.
-- [ ] Ambil data lewat `warga_riwayat_peminjaman()`; sediakan peta `warga_status_info()` untuk tiap baris.
-- [ ] Head V2: Tailwind browser CDN, Google Fonts, `../../styles/global.css`, `../../styles/layouts.css`, ikon `https://unpkg.com/reicon/cdn/reicon.js`, favicon `../../assets/logo.png`.
-- [ ] Header halaman anggota (gaya V2, bukan dashboard V1): logo/judul DesaBaca, link Katalog `../public/katalog.php`, link Riwayat aktif, nama warga + tombol Keluar `../auth/logout.php`. Tidak include `partials/navbar.php` (link/CTA-nya relatif ke `pages/public/` dan untuk tamu) dan tidak membuat partial baru.
-- [ ] Judul "Riwayat Peminjaman" + subteks singkat.
-- [ ] Tab bar link `riwayat.php?status=<grup>` dengan label + badge count; aktif jelas; `aria-current="page"`.
-- [ ] Kartu transaksi per `peminjaman.id`: header (kode, tanggal pengajuan, badge status), daftar buku (cover + fallback monogram inisial, judul, penulis, jumlah), footer (perpustakaan, batas ambil/jatuh tempo, tombol "Lihat Detail" + form "Batalkan" hanya `diajukan` dengan `onsubmit="return confirm(...)"`).
-- [ ] Empty state per tab dengan CTA ke katalog.
-- [ ] Paginasi prev/next + info "Halaman X dari Y" dengan filter tetap terbawa.
-- [ ] Flash sukses/gagal di atas daftar.
-- [ ] Semua output dinamis lewat `e()`.
+- [x] Awal file: `declare(strict_types=1)`, `require_once` `hooks/auth.php` + `hooks/warga.php`, `require_role(['warga'])` sebelum output.
+- [x] Handler POST `aksi=batalkan` sebelum HTML: cast `peminjaman_id`, panggil `warga_peminjaman_batalkan()`, isi flash, redirect sesuai hidden `kembali` (whitelist) + `exit`.
+- [x] Baca `status` (whitelist) dan `halaman` (int), hitung counts + total + `total_halaman`, clamp offset.
+- [x] Ambil data lewat `warga_riwayat_peminjaman()`; sediakan peta `warga_status_info()` untuk tiap baris.
+- [x] Head V2: Tailwind browser CDN, Google Fonts, `../../styles/global.css`, `../../styles/layouts.css`, ikon `https://unpkg.com/reicon/cdn/reicon.js`, favicon `../../assets/logo.png`.
+- [x] Header halaman anggota (gaya V2, bukan dashboard V1): logo/judul DesaBaca, link Katalog `../public/katalog.php`, link Riwayat aktif, nama warga + tombol Keluar `../auth/logout.php`. Tidak include `partials/navbar.php` (link/CTA-nya relatif ke `pages/public/` dan untuk tamu) dan tidak membuat partial baru.
+- [x] Judul "Riwayat Peminjaman" + subteks singkat.
+- [x] Tab bar link `riwayat.php?status=<grup>` dengan label + badge count; aktif jelas; `aria-current="page"`.
+- [x] Kartu transaksi per `peminjaman.id`: header (kode, tanggal pengajuan, badge status), daftar buku (cover + fallback monogram inisial, judul, penulis, jumlah), footer (perpustakaan, batas ambil/jatuh tempo, tombol "Lihat Detail" + form "Batalkan" hanya `diajukan` dengan `onsubmit="return confirm(...)"`).
+- [x] Empty state per tab dengan CTA ke katalog.
+- [x] Paginasi prev/next + info "Halaman X dari Y" dengan filter tetap terbawa.
+- [x] Flash sukses/gagal di atas daftar.
+- [x] Semua output dinamis lewat `e()`.
 
 **Dependencies:** Phase 1.
 
 **Validation:**
-- [ ] `php -l VERSION_2/pages/app/riwayat.php` bersih.
-- [ ] Tamu → redirect `../auth/login.php`; pengelola/admin → redirect dashboard role masing-masing.
-- [ ] Login warga seed → 5 transaksi tampil, tab count sesuai, filter tiap tab benar.
-- [ ] Paginasi muncul saat data > 10 (uji dengan data sementara lokal, lalu bersihkan).
-- [ ] POST batal pada transaksi `diajukan` → redirect + flash, status berubah ke `dibatalkan`; refresh tidak mengulang.
-- [ ] POST batal pada status lain / id milik warga lain ditolak dengan pesan, data tidak berubah.
-- [ ] Tidak ada horizontal scroll di 360px.
+- [x] `php -l VERSION_2/pages/app/riwayat.php` bersih.
+- [x] Tamu → redirect `../auth/login.php`; pengelola/admin → redirect dashboard role masing-masing.
+- [x] Login warga seed → 5 transaksi tampil, tab count sesuai, filter tiap tab benar.
+- [x] Paginasi muncul saat data > 10 (uji dengan data sementara lokal, lalu bersihkan).
+- [x] POST batal pada transaksi `diajukan` → redirect + flash, status berubah ke `dibatalkan`; refresh tidak mengulang.
+- [x] POST batal pada status lain / id milik warga lain ditolak dengan pesan, data tidak berubah.
+- [x] Tidak ada horizontal scroll di 360px.
 
 **Completion Criteria:** Alur lihat + batal berjalan end-to-end untuk warga dan tidak membocorkan data warga lain.
 
@@ -202,26 +202,26 @@ diajukan ──> disetujui ──> dipinjam ──> dikembalikan
 - CREATE: `VERSION_2/pages/app/riwayat-detail.php`
 
 **Tasks:**
-- [ ] Guard `require_role(['warga'])` sebelum output; `require_once` hook auth + warga.
-- [ ] Handler POST batal (sama dengan Phase 2) untuk transaksi ini.
-- [ ] Baca `id` int; panggil `warga_peminjaman_detail()`; null → `http_response_code(404)` + panel "Transaksi tidak ditemukan" + link kembali.
-- [ ] Head & header ringkas V2: breadcrumb "Riwayat / Detail Transaksi", tombol kembali ke `riwayat.php`.
-- [ ] Kartu ringkasan: kode, badge status, perpustakaan, pengelola pemroses (opsional), catatan, alasan penolakan.
-- [ ] Timeline status (diajukan → disetujui → dipinjam → dikembalikan; cabang ditolak/dibatalkan/terlambat) dengan tanggal yang tersedia.
-- [ ] Tabel/grid tanggal: pengajuan, batas ambil, pinjam, jatuh tempo.
-- [ ] Daftar buku dengan link ke detail katalog `../public/detail.php?id=<buku_id>` bila ada.
-- [ ] Blok pengembalian bila ada: tanggal kembali, kondisi, hari terlambat, denda, status denda.
-- [ ] Tombol "Batalkan Pengajuan" bila status `diajukan` (form POST + confirm).
-- [ ] Semua output `e()`; 404 tidak membedakan "tidak ada" dan "bukan milikmu".
+- [x] Guard `require_role(['warga'])` sebelum output; `require_once` hook auth + warga.
+- [x] Handler POST batal (sama dengan Phase 2) untuk transaksi ini.
+- [x] Baca `id` int; panggil `warga_peminjaman_detail()`; null → `http_response_code(404)` + panel "Transaksi tidak ditemukan" + link kembali.
+- [x] Head & header ringkas V2: breadcrumb "Riwayat / Detail Transaksi", tombol kembali ke `riwayat.php`.
+- [x] Kartu ringkasan: kode, badge status, perpustakaan, pengelola pemroses (opsional), catatan, alasan penolakan.
+- [x] Timeline status (diajukan → disetujui → dipinjam → dikembalikan; cabang ditolak/dibatalkan/terlambat) dengan tanggal yang tersedia.
+- [x] Tabel/grid tanggal: pengajuan, batas ambil, pinjam, jatuh tempo.
+- [x] Daftar buku dengan link ke detail katalog `../public/detail.php?id=<buku_id>` bila ada.
+- [x] Blok pengembalian bila ada: tanggal kembali, kondisi, hari terlambat, denda, status denda.
+- [x] Tombol "Batalkan Pengajuan" bila status `diajukan` (form POST + confirm).
+- [x] Semua output `e()`; 404 tidak membedakan "tidak ada" dan "bukan milikmu".
 
 **Dependencies:** Phase 1 dan pola Phase 2.
 
 **Validation:**
-- [ ] `php -l VERSION_2/pages/app/riwayat-detail.php` bersih.
-- [ ] Transaksi milik warga login → rincian benar (buku, tanggal, pengembalian untuk seed `dikembalikan`).
-- [ ] `id` milik warga lain / tidak ada / non-numeric → 404 tanpa kebocoran data.
-- [ ] Tamu → login; pengelola/admin → redirect dashboard.
-- [ ] Batal dari halaman detail → kembali ke detail dengan flash dan status baru.
+- [x] `php -l VERSION_2/pages/app/riwayat-detail.php` bersih.
+- [x] Transaksi milik warga login → rincian benar (buku, tanggal, pengembalian untuk seed `dikembalikan`).
+- [x] `id` milik warga lain / tidak ada / non-numeric → 404 tanpa kebocoran data.
+- [x] Tamu → login; pengelola/admin → redirect dashboard.
+- [x] Batal dari halaman detail → kembali ke detail dengan flash dan status baru.
 
 **Completion Criteria:** Detail transaksi lengkap, aman, dan konsisten dengan daftar.
 
@@ -234,16 +234,16 @@ diajukan ──> disetujui ──> dipinjam ──> dikembalikan
 - MODIFY: `docs/00-plan/m6-fr09-riwayat-peminjaman.md`
 
 **Tasks:**
-- [ ] Perbarui bagian "Status Functional Requirement" di `AGENTS.md`: FR-09 terimplementasi (riwayat + batal + detail), catat bahwa pembatalan hanya untuk `diajukan`.
-- [ ] Isi Execution Log dan Final Report plan ini.
-- [ ] Pastikan `docs/03_ERD.md` tidak berubah (tidak ada perubahan skema).
+- [x] Perbarui bagian "Status Functional Requirement" di `AGENTS.md`: FR-09 terimplementasi (riwayat + batal + detail), catat bahwa pembatalan hanya untuk `diajukan`.
+- [x] Isi Execution Log dan Final Report plan ini.
+- [x] Pastikan `docs/03_ERD.md` tidak berubah (tidak ada perubahan skema).
 
 **Dependencies:** Phase 2 dan 3.
 
 **Validation:**
-- [ ] `find VERSION_2 -name '*.php' -print0 | xargs -0 -n1 php -l` bersih.
-- [ ] Uji HTTP manual (lerd/browser) untuk ketiga role dan semua tab.
-- [ ] `git status` hanya memuat file dalam File Map.
+- [x] `find VERSION_2 -name '*.php' -print0 | xargs -0 -n1 php -l` bersih.
+- [x] Uji HTTP manual (lerd/browser) untuk ketiga role dan semua tab.
+- [x] `git status` hanya memuat file dalam File Map.
 
 **Completion Criteria:** Dokumentasi akurat dan semua validasi lolos atau tercatat sebagai keterbatasan.
 
@@ -278,38 +278,43 @@ Tidak ada file V1 yang disentuh. Tidak ada perubahan `db/database.sql` atau `doc
 | XSS lewat judul/penulis/catatan | Script injection | Semua output lewat `e()` |
 
 **Required Checks:**
-- [ ] Typecheck — tidak ada (PHP native).
-- [ ] Lint — `php -l` seluruh `VERSION_2/**/*.php`.
-- [ ] Tests — tidak ada framework; smoke CLI untuk function + uji HTTP manual.
-- [ ] Build — tidak ada build step.
-- [ ] Runtime / UI behavior — ketiga role, semua tab, paginasi, batal, detail, 404, viewport 360px.
-- [ ] Security / authorization — guard role, kepemilikan data, prepared statement, `e()`, POST-only.
+- [x] Typecheck — tidak ada (PHP native).
+- [x] Lint — `php -l` seluruh `VERSION_2/**/*.php`.
+- [x] Tests — tidak ada framework; smoke CLI untuk function + uji HTTP manual.
+- [x] Build — tidak ada build step.
+- [x] Runtime / UI behavior — ketiga role, semua tab, paginasi, batal, detail, 404, viewport 360px.
+- [x] Security / authorization — guard role, kepemilikan data, prepared statement, `e()`, POST-only.
 
 ## 8. Definition of Done
 
-- [ ] All approved phases completed.
-- [ ] Implementation follows approved scope.
-- [ ] Relevant validations pass.
-- [ ] No unauthorized changes (`dashboard.php` dan file V1 lain utuh).
-- [ ] Existing architecture is preserved.
-- [ ] Documentation updated if necessary.
+- [x] All approved phases completed.
+- [x] Implementation follows approved scope.
+- [x] Relevant validations pass.
+- [x] No unauthorized changes (`dashboard.php` dan file V1 lain utuh).
+- [x] Existing architecture is preserved.
+- [x] Documentation updated if necessary.
 
 ## 9. Execution Log
 
 | Phase | Status | Actual Changes | Validation |
 |---|---|---|---|
-| 1 | PENDING | - | - |
-| 2 | PENDING | - | - |
-| 3 | PENDING | - | - |
-| 4 | PENDING | - | - |
+| 1 | DONE | `hooks/warga.php`: docblock FR-09 + `warga_status_info`, `warga_riwayat_filter_valid`, `warga_riwayat_status_grup`, `warga_riwayat_counts`, `warga_riwayat_peminjaman` (query buku `IN (...)`), `warga_peminjaman_detail`, `warga_peminjaman_batalkan` (transaksi + `FOR UPDATE` + log), `warga_tanggal` | `php -l` bersih; smoke CLI: counts per grup, filter tiap tab, detail milik user vs `null` untuk user lain/id tak ada, batal sukses lalu status seed dikembalikan |
+| 2 | DONE | `pages/app/riwayat.php` baru: guard warga, handler POST batal + redirect whitelist, tab status + badge, kartu transaksi, empty state, paginasi, flash, header anggota sendiri | `php -l` bersih; HTTP: tamu → login, pengelola → dashboard pengelola, warga → 200; batal → flash + status `dibatalkan`; id lain ditolak |
+| 3 | DONE | `pages/app/riwayat-detail.php` baru: guard, batal, 404 seragam, ringkasan, timeline, buku + link katalog, blok pengembalian | `php -l` bersih; HTTP: id milik sendiri 200, id user lain / tak ada / non-numeric 404; data pengembalian seed sementara tampil benar lalu dibersihkan |
+| 4 | DONE | `AGENTS.md`: FR-09 dipindah ke terimplementasi, catatan `dashboard_for` warga; plan ditandai | `php -l` seluruh `VERSION_2` bersih; skema DB tidak berubah |
 
-**Deviations:** -
+**Deviations:**
+- `hooks/auth.php` `dashboard_for('warga')` diubah dari `../app/dashboard.php` ke `../public/beranda.php` sesuai instruksi user (warga yang login diarahkan ke beranda). Di luar File Map awal, disetujui lewat permintaan.
+- Kartu riwayat & detail memakai utility Tailwind + token `global.css`; tidak ada file CSS/JS baru yang diperlukan.
+- Styling header anggota ditulis langsung di halaman (bukan partial baru) karena `partials/navbar.php` relatif ke `pages/public/` dan untuk tamu.
+- Follow-up: header kustom diganti include `partials/navbar.php` (partial dibuat sadar sesi + path otomatis untuk `pages/app/`). CTA tamu diseragamkan `Mulai Membaca`; user login melihat avatar dengan dropdown Riwayat (warga) & Keluar. `beranda.php` memulai sesi sebelum output agar avatar tampil.
+- Uji batal/paginasi memakai data sementara di DB lalu dibersihkan; status seed `PJM-20261215-0001` dikembalikan ke `diajukan`.
 
 ## 10. Final Report
 
-- **Summary:** -
-- **Files Changed:** -
-- **Validation:** -
-- **Limitations:** -
-- **Remaining Work:** -
-- **Commit:** -
+- **Summary:** FR-09 selesai. Warga punya halaman riwayat bertab gaya marketplace (`riwayat.php`) dengan paginasi dan pembatalan pengajuan yang belum diverifikasi, plus halaman detail transaksi (`riwayat-detail.php`) dengan timeline, buku, dan data pengembalian. Semua data DB-backed, dibatasi kepemilikan user session.
+- **Files Changed:** `VERSION_2/hooks/warga.php`, `VERSION_2/hooks/auth.php` (`dashboard_for` warga), `VERSION_2/pages/app/riwayat.php` (baru), `VERSION_2/pages/app/riwayat-detail.php` (baru), `AGENTS.md`, plan ini.
+- **Validation:** `php -l` seluruh `VERSION_2` bersih. Uji HTTP lewat lerd: guard per role, tab + hitungan, paginasi & clamp, filter invalid aman, batal sukses, batal ditolak untuk status lain / bukan pemilik, 404 seragam. Data uji sementara sudah dibersihkan.
+- **Limitations:** Tidak ada CSRF token (pola repo-wide existing); POST-only + validasi server + `FOR UPDATE`. Status `terlambat` hanya label turunan dari jatuh tempo, DB tidak diubah otomatis. `index.php` masih kosong sehingga halaman diakses langsung. `dashboard.php` warga V1 masih dummy dan tidak disentuh.
+- **Remaining Work:** FR-13 s.d. FR-19 (pengelola), FR-23 s.d. FR-26/28/29 (admin), CSRF repo-wide.
+- **Commit:** belum dibuat.

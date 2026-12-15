@@ -12,8 +12,18 @@ declare(strict_types=1);
  *   warga_peminjaman_kode($pdo)                      generator kode PJM-YYYYMMDD-NNNN
  *   warga_peminjaman_ajukan($pdo, $user_id, $buku_id, $catatan) ajukan peminjaman
  *
- * Semua input user dikirim lewat prepared statement. Insert pengajuan
- * berjalan dalam transaksi (peminjaman + detail_peminjaman + log_aktivitas).
+ * Daftar function (FR-09):
+ *   warga_status_info($status, $jatuh_tempo)         label, grup tab & tone badge
+ *   warga_riwayat_filter_valid($filter)              whitelist grup tab
+ *   warga_riwayat_status_grup($grup)                 status DB untuk satu grup tab
+ *   warga_riwayat_counts($pdo, $user_id)             hitungan transaksi per grup
+ *   warga_riwayat_peminjaman($pdo, $user_id, ...)    daftar transaksi + buku
+ *   warga_peminjaman_detail($pdo, $user_id, $id)     satu transaksi milik user
+ *   warga_peminjaman_batalkan($pdo, $user_id, $id)   batalkan pengajuan diajukan
+ *   warga_tanggal($datetime, $dengan_jam)            format tanggal tampilan
+ *
+ * Semua input user dikirim lewat prepared statement. Insert pengajuan dan
+ * pembatalan berjalan dalam transaksi (peminjaman + log_aktivitas).
  */
 
 /**
@@ -286,4 +296,348 @@ function warga_peminjaman_ajukan(PDO $pdo, int $user_id, int $buku_id, string $c
     }
 
     return ['ok' => false, 'kode' => null, 'pesan' => 'Pengajuan gagal disimpan. Coba lagi.'];
+}
+
+/* =====================================================================
+ * FR-09: Riwayat peminjaman warga
+ * ===================================================================== */
+
+/**
+ * Label, grup tab, dan tone badge untuk satu status peminjaman.
+ * Status `dipinjam` yang sudah melewati jatuh tempo ditampilkan
+ * "Terlambat" tanpa mengubah status di database.
+ *
+ * @return array{label:string,grup:string,tone:string}
+ */
+function warga_status_info(string $status, ?string $jatuh_tempo = null): array
+{
+    $peta = [
+        'diajukan'     => ['label' => 'Menunggu Verifikasi', 'grup' => 'diajukan',  'tone' => 'warning'],
+        'disetujui'    => ['label' => 'Siap Diambil',        'grup' => 'disetujui', 'tone' => 'success'],
+        'dipinjam'     => ['label' => 'Sedang Dipinjam',     'grup' => 'dipinjam',  'tone' => 'info'],
+        'terlambat'    => ['label' => 'Terlambat',           'grup' => 'dipinjam',  'tone' => 'danger'],
+        'dikembalikan' => ['label' => 'Selesai',             'grup' => 'selesai',   'tone' => 'neutral'],
+        'ditolak'      => ['label' => 'Ditolak',             'grup' => 'gagal',     'tone' => 'danger'],
+        'dibatalkan'   => ['label' => 'Dibatalkan',          'grup' => 'gagal',     'tone' => 'neutral'],
+    ];
+
+    $info = $peta[$status] ?? [
+        'label' => ucfirst(str_replace('_', ' ', $status)),
+        'grup'  => 'lainnya',
+        'tone'  => 'neutral',
+    ];
+
+    if ($status === 'dipinjam'
+        && $jatuh_tempo !== null && $jatuh_tempo !== ''
+        && substr($jatuh_tempo, 0, 10) < date('Y-m-d')) {
+        $info['label'] = 'Terlambat';
+        $info['tone']  = 'danger';
+    }
+
+    return $info;
+}
+
+/** Whitelist grup tab riwayat; nilai tidak dikenal jatuh ke `semua`. */
+function warga_riwayat_filter_valid(string $filter): string
+{
+    $grup = ['semua', 'diajukan', 'disetujui', 'dipinjam', 'selesai', 'gagal'];
+
+    return in_array($filter, $grup, true) ? $filter : 'semua';
+}
+
+/**
+ * Status database yang masuk satu grup tab.
+ * Sumber tunggal pemetaan tab (array kosong = semua status).
+ *
+ * @return string[]
+ */
+function warga_riwayat_status_grup(string $grup): array
+{
+    return match ($grup) {
+        'diajukan'  => ['diajukan'],
+        'disetujui' => ['disetujui'],
+        'dipinjam'  => ['dipinjam', 'terlambat'],
+        'selesai'   => ['dikembalikan'],
+        'gagal'     => ['ditolak', 'dibatalkan'],
+        default     => [],
+    };
+}
+
+/**
+ * Jumlah transaksi warga per grup tab (untuk badge tab & total paginasi).
+ *
+ * @return array{semua:int,diajukan:int,disetujui:int,dipinjam:int,selesai:int,gagal:int}
+ */
+function warga_riwayat_counts(PDO $pdo, int $user_id): array
+{
+    $counts = ['semua' => 0, 'diajukan' => 0, 'disetujui' => 0, 'dipinjam' => 0, 'selesai' => 0, 'gagal' => 0];
+
+    if ($user_id < 1) {
+        return $counts;
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT status, COUNT(*) AS jumlah
+           FROM peminjaman
+          WHERE user_id = :user_id
+          GROUP BY status'
+    );
+    $stmt->execute(['user_id' => $user_id]);
+
+    foreach ($stmt->fetchAll() as $row) {
+        $jumlah = (int) $row['jumlah'];
+        $counts['semua'] += $jumlah;
+
+        $grup = warga_status_info((string) $row['status'])['grup'];
+        if (array_key_exists($grup, $counts)) {
+            $counts[$grup] += $jumlah;
+        }
+    }
+
+    return $counts;
+}
+
+/**
+ * Daftar transaksi peminjaman milik warga, terbaru dulu, beserta buku tiap
+ * transaksi. Buku diambil dengan satu query IN (...) agar tidak N+1.
+ *
+ * @return array<int,array<string,mixed>>
+ */
+function warga_riwayat_peminjaman(PDO $pdo, int $user_id, string $filter = 'semua', int $limit = 10, int $offset = 0): array
+{
+    if ($user_id < 1) {
+        return [];
+    }
+
+    $filter  = warga_riwayat_filter_valid($filter);
+    $limit   = max(1, min(50, $limit));
+    $offset  = max(0, $offset);
+    $status  = warga_riwayat_status_grup($filter);
+
+    $sql = "SELECT p.id, p.kode_peminjaman, p.status, p.tanggal_pengajuan,
+                   p.tanggal_pinjam, p.tanggal_jatuh_tempo, p.batas_ambil,
+                   p.catatan, p.alasan_penolakan,
+                   pp.nama AS perpustakaan,
+                   pg.nama_lengkap AS diproses_oleh,
+                   g.tanggal_kembali, g.denda, g.status_denda
+              FROM peminjaman p
+              JOIN perpustakaan pp ON pp.id = p.perpustakaan_id
+              LEFT JOIN users pg ON pg.id = p.diproses_oleh
+              LEFT JOIN pengembalian g ON g.peminjaman_id = p.id
+             WHERE p.user_id = :user_id";
+
+    $params = ['user_id' => $user_id];
+    if ($status !== []) {
+        $placeholders = [];
+        foreach ($status as $i => $nilai) {
+            $placeholders[] = ':s' . $i;
+            $params['s' . $i] = $nilai;
+        }
+        $sql .= ' AND p.status IN (' . implode(',', $placeholders) . ')';
+    }
+
+    $sql .= ' ORDER BY p.tanggal_pengajuan DESC, p.id DESC LIMIT :limit OFFSET :offset';
+
+    $stmt = $pdo->prepare($sql);
+    foreach ($params as $key => $value) {
+        $stmt->bindValue(':' . $key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+    }
+    $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
+    $rows = $stmt->fetchAll();
+    if ($rows === []) {
+        return [];
+    }
+
+    $ids = array_map(static fn (array $row): int => (int) $row['id'], $rows);
+    $in  = implode(',', array_fill(0, count($ids), '?'));
+
+    $stmt_buku = $pdo->prepare(
+        "SELECT dp.peminjaman_id, b.id AS buku_id, b.judul, b.penulis, b.cover, dp.jumlah
+           FROM detail_peminjaman dp
+           JOIN buku b ON b.id = dp.buku_id
+          WHERE dp.peminjaman_id IN ($in)
+          ORDER BY dp.id ASC"
+    );
+    $stmt_buku->execute($ids);
+
+    $buku = [];
+    foreach ($stmt_buku->fetchAll() as $row_buku) {
+        $buku[(int) $row_buku['peminjaman_id']][] = [
+            'buku_id' => (int) $row_buku['buku_id'],
+            'judul'   => (string) $row_buku['judul'],
+            'penulis' => (string) $row_buku['penulis'],
+            'cover'   => $row_buku['cover'],
+            'jumlah'  => (int) $row_buku['jumlah'],
+        ];
+    }
+
+    foreach ($rows as &$row) {
+        $row['buku']        = $buku[(int) $row['id']] ?? [];
+        $row['status_info'] = warga_status_info((string) $row['status'], $row['tanggal_jatuh_tempo'] ?? null);
+    }
+    unset($row);
+
+    return $rows;
+}
+
+/**
+ * Satu transaksi milik warga beserta perpustakaan, pengelola pemroses,
+ * data pengembalian, dan daftar buku. null bila tidak ada / bukan milik user.
+ *
+ * @return array<string,mixed>|null
+ */
+function warga_peminjaman_detail(PDO $pdo, int $user_id, int $peminjaman_id): ?array
+{
+    if ($user_id < 1 || $peminjaman_id < 1) {
+        return null;
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT p.id, p.kode_peminjaman, p.status, p.tanggal_pengajuan,
+                p.tanggal_pinjam, p.tanggal_jatuh_tempo, p.batas_ambil,
+                p.catatan, p.alasan_penolakan,
+                pp.nama AS perpustakaan, pp.alamat AS perpustakaan_alamat,
+                pp.jam_operasional,
+                pg.nama_lengkap AS diproses_oleh,
+                g.tanggal_kembali, g.kondisi_buku, g.hari_terlambat,
+                g.denda, g.status_denda
+           FROM peminjaman p
+           JOIN perpustakaan pp ON pp.id = p.perpustakaan_id
+           LEFT JOIN users pg ON pg.id = p.diproses_oleh
+           LEFT JOIN pengembalian g ON g.peminjaman_id = p.id
+          WHERE p.id = :id AND p.user_id = :user_id
+          LIMIT 1'
+    );
+    $stmt->execute(['id' => $peminjaman_id, 'user_id' => $user_id]);
+    $row = $stmt->fetch();
+
+    if ($row === false) {
+        return null;
+    }
+
+    $stmt_buku = $pdo->prepare(
+        'SELECT b.id AS buku_id, b.judul, b.penulis, b.cover, dp.jumlah
+           FROM detail_peminjaman dp
+           JOIN buku b ON b.id = dp.buku_id
+          WHERE dp.peminjaman_id = :id
+          ORDER BY dp.id ASC'
+    );
+    $stmt_buku->execute(['id' => $peminjaman_id]);
+
+    $row['buku'] = array_map(
+        static fn (array $b): array => [
+            'buku_id' => (int) $b['buku_id'],
+            'judul'   => (string) $b['judul'],
+            'penulis' => (string) $b['penulis'],
+            'cover'   => $b['cover'],
+            'jumlah'  => (int) $b['jumlah'],
+        ],
+        $stmt_buku->fetchAll()
+    );
+    $row['status_info'] = warga_status_info((string) $row['status'], $row['tanggal_jatuh_tempo'] ?? null);
+
+    return $row;
+}
+
+/**
+ * Batalkan pengajuan milik warga. Hanya status `diajukan` yang boleh
+ * dibatalkan. Baris dikunci (FOR UPDATE) agar tidak balapan dengan pengelola,
+ * lalu perubahan status dan log_aktivitas disimpan dalam satu transaksi.
+ *
+ * @return array{ok:bool,pesan:string}
+ */
+function warga_peminjaman_batalkan(PDO $pdo, int $user_id, int $peminjaman_id): array
+{
+    if ($user_id < 1 || $peminjaman_id < 1) {
+        return ['ok' => false, 'pesan' => 'Data pembatalan tidak valid.'];
+    }
+
+    $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+    if (!is_string($ip) || $ip === '' || mb_strlen($ip) > 45) {
+        $ip = null;
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare(
+            'SELECT id, kode_peminjaman, status
+               FROM peminjaman
+              WHERE id = :id AND user_id = :user_id
+              FOR UPDATE'
+        );
+        $stmt->execute(['id' => $peminjaman_id, 'user_id' => $user_id]);
+        $row = $stmt->fetch();
+
+        if ($row === false) {
+            $pdo->rollBack();
+            return ['ok' => false, 'pesan' => 'Pengajuan tidak ditemukan.'];
+        }
+
+        if ((string) $row['status'] !== 'diajukan') {
+            $pdo->rollBack();
+            return ['ok' => false, 'pesan' => 'Hanya pengajuan yang belum diverifikasi yang bisa dibatalkan.'];
+        }
+
+        $pdo->prepare("UPDATE peminjaman SET status = 'dibatalkan' WHERE id = :id")
+            ->execute(['id' => $peminjaman_id]);
+
+        $stmt_judul = $pdo->prepare(
+            'SELECT b.judul
+               FROM detail_peminjaman dp
+               JOIN buku b ON b.id = dp.buku_id
+              WHERE dp.peminjaman_id = :id
+              ORDER BY dp.id ASC
+              LIMIT 1'
+        );
+        $stmt_judul->execute(['id' => $peminjaman_id]);
+        $judul = (string) ($stmt_judul->fetchColumn() ?: '');
+
+        $deskripsi = 'Membatalkan pengajuan ' . (string) $row['kode_peminjaman']
+            . ($judul !== '' ? ' untuk buku "' . $judul . '".' : '.');
+
+        $pdo->prepare(
+            "INSERT INTO log_aktivitas (user_id, aktivitas, deskripsi, ip_address)
+             VALUES (:user_id, 'batalkan_peminjaman', :deskripsi, :ip_address)"
+        )->execute([
+            'user_id'    => $user_id,
+            'deskripsi'  => $deskripsi,
+            'ip_address' => $ip,
+        ]);
+
+        $pdo->commit();
+
+        return ['ok' => true, 'pesan' => 'Pengajuan ' . (string) $row['kode_peminjaman'] . ' berhasil dibatalkan.'];
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        return ['ok' => false, 'pesan' => 'Pembatalan gagal diproses. Coba lagi.'];
+    }
+}
+
+/** Format tanggal database jadi teks Bahasa Indonesia, mis. "08 Des 2026". */
+function warga_tanggal(?string $datetime, bool $dengan_jam = false): string
+{
+    if ($datetime === null || trim($datetime) === '') {
+        return '—';
+    }
+
+    $waktu = strtotime($datetime);
+    if ($waktu === false) {
+        return '—';
+    }
+
+    $bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    $teks  = date('d', $waktu) . ' ' . $bulan[(int) date('n', $waktu) - 1] . ' ' . date('Y', $waktu);
+
+    if ($dengan_jam) {
+        $teks .= ' pukul ' . date('H:i', $waktu);
+    }
+
+    return $teks;
 }

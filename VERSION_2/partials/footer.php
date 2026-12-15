@@ -2,9 +2,13 @@
 declare(strict_types=1);
 
 /**
- * Partial footer publik DesaBaca.
- * Untuk halaman yang berada di pages/public/ (path aset relatif ../../).
+ * Partial footer DesaBaca.
+ * Tautan halaman disesuaikan otomatis untuk pemanggil di pages/public/
+ * maupun pages/app/ (keduanya dua level di bawah root VERSION_2).
  */
+
+$footer_di_app = str_contains(str_replace('\\', '/', $_SERVER['SCRIPT_FILENAME'] ?? ''), '/pages/app/');
+$footer_dir    = $footer_di_app ? '../public/' : '';
 ?>
 <footer
   class="px-6 mx-auto max-w-6xl pt-8 w-full border-t border-border bg-transparent text-[var(--muted-foreground)]"
@@ -34,7 +38,7 @@ declare(strict_types=1);
         <ul class="text-sm space-y-3">
           <li>
             <a
-              href="beranda.php"
+              href="<?= $footer_dir ?>beranda.php"
               class="hover:text-[var(--foreground)] transition-colors"
             >
               Beranda
@@ -42,7 +46,7 @@ declare(strict_types=1);
           </li>
           <li>
             <a
-              href="katalog.php"
+              href="<?= $footer_dir ?>katalog.php"
               class="hover:text-[var(--foreground)] transition-colors"
             >
               Koleksi

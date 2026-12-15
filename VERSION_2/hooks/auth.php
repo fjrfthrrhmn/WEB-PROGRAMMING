@@ -43,8 +43,9 @@ function current_user(): ?array
  */
 function dashboard_for(string $role): string
 {
+    // Warga mendarat di beranda publik; halaman anggota (riwayat) dibuka dari sana.
     if ($role === 'warga') {
-        return '../app/dashboard.php';
+        return '../public/beranda.php';
     }
 
     if ($role === 'pengelola') {
