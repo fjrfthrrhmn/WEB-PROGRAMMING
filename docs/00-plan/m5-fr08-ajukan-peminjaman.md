@@ -58,7 +58,7 @@
   2. `POST detail.php?id=N` (`aksi=ajukan_peminjaman`) → `require_role(['warga'])` → validasi server → insert dalam transaksi → set session flash → redirect `detail.php?id=N`.
   3. `GET` hasil redirect membaca dan menghapus flash → modal sukses/gagal tampil otomatis.
 - **Database / API:** tanpa perubahan skema. Insert ke `peminjaman` (`status='diajukan'`, `tanggal_pengajuan=NOW()`, `batas_ambil=NULL`), `detail_peminjaman` (`jumlah=1`), `log_aktivitas` (`aktivitas='ajukan_peminjaman'`).
-- **UI / State:** `<dialog id="modal-peminjaman">` untuk form + pesan error, `<dialog id="modal-peminjaman-sukses">` untuk kode pengajuan. Fokus kembali ke tombol pemicu saat ditutup.
+- **UI / State:** `<dialog id="modal-peminjaman">` untuk form + pesan error, `<dialog id="modal-peminjaman-sukses">` untuk kode pengajuan. Fokus kembali ke tombol pemicu saat ditutup. Form berisi input `rencana_kembali` (date, wajib) + catatan opsional; durasi hari tampil live. Jika buku sama berstatus `diajukan`/`disetujui`/`dipinjam`, tombol pinjam disabled dengan label status (modal tidak dibuka).
 - **Security:** guard role sebelum output, prepared statement untuk semua query, `e()` untuk semua output, POST-only, validasi ulang stok/duplikat di server (bukan hanya di UI).
 
 **Kontrak function `hooks/warga.php`:**
@@ -68,17 +68,19 @@
 | `warga_pengaturan_peminjaman(PDO $pdo): array` | Baca `durasi_pinjam_hari`, `maks_buku_per_pinjam`, `maks_pinjaman_aktif`, `batas_ambil_hari` dari `pengaturan_sistem`; fallback default 7/3/3/2 bila baris tidak ada. |
 | `warga_perpustakaan_stok(PDO $pdo, int $buku_id): ?array` | Perpustakaan `status='aktif'` pertama yang punya `stok_buku.jumlah_tersedia > 0` untuk buku itu; kolom `id, nama, alamat, jam_operasional, jumlah_tersedia`; `null` bila tidak ada. |
 | `warga_peminjaman_aktif(PDO $pdo, int $user_id): int` | Jumlah `peminjaman` user dengan status `IN ('diajukan','disetujui','dipinjam')`. |
-| `warga_peminjaman_duplikat(PDO $pdo, int $user_id, int $buku_id): bool` | Ada `detail_peminjaman` untuk buku itu pada `peminjaman` user berstatus aktif. |
+| `warga_peminjaman_duplikat(PDO $pdo, int $user_id, int $buku_id): bool` | True bila `warga_peminjaman_status_blokir()` bukan null. |
+| `warga_peminjaman_status_blokir(PDO $pdo, int $user_id, int $buku_id): ?string` | Status peminjaman buku sama yang memblokir pengajuan ulang: `diajukan`/`disetujui`/`dipinjam`; `null` bila tidak ada. |
 | `warga_peminjaman_kode(PDO $pdo): string` | `PJM-YYYYMMDD-NNNN`: ambil `MAX(kode_peminjaman)` hari ini, increment, `str_pad(..., 4, '0', STR_PAD_LEFT)`. |
-| `warga_peminjaman_ajukan(PDO $pdo, int $user_id, int $buku_id, string $catatan = ''): array` | Return `['ok' => bool, 'kode' => ?string, 'pesan' => string]`. Validasi ulang di dalam, insert header + detail + log dalam satu transaksi, retry maksimal 3x bila `kode_peminjaman` bentrok (`23000`). |
+| `warga_peminjaman_ajukan(PDO $pdo, int $user_id, int $buku_id, string $catatan = '', string $rencana_kembali = ''): array` | Return `['ok' => bool, 'kode' => ?string, 'pesan' => string]`. Validasi ulang di dalam, insert header + detail + log dalam satu transaksi, retry maksimal 3x bila `kode_peminjaman` bentrok (`23000`). |
 
 **Aturan validasi `warga_peminjaman_ajukan()` (urutan):**
-1. Buku ada dan `tipe_akses IN ('fisik','keduanya')`.
-2. `warga_perpustakaan_stok()` tidak `null`.
-3. `warga_peminjaman_duplikat()` false.
-4. `warga_peminjaman_aktif()` < `maks_pinjaman_aktif`.
-5. `catatan` di-trim, dipotong maksimal 500 karakter.
-6. Semua gagal → `ok=false` dengan pesan Bahasa Indonesia; tidak ada baris tersimpan.
+1. `rencana_kembali` wajib, format `Y-m-d`, tidak sebelum hari ini, maksimal +30 hari.
+2. Buku ada dan `tipe_akses IN ('fisik','keduanya')`.
+3. `warga_perpustakaan_stok()` tidak `null`.
+4. `warga_peminjaman_status_blokir()` null (blokir: `diajukan`/`disetujui`/`dipinjam`).
+5. `warga_peminjaman_aktif()` < `maks_peminjaman_aktif`.
+6. `catatan` di-trim, dipotong maksimal 500 karakter; prefix `Rencana kembali: YYYY-MM-DD (N hari).` ditambahkan.
+7. Semua gagal → `ok=false` dengan pesan Bahasa Indonesia; tidak ada baris tersimpan.
 
 ## 4. Scope & Constraints
 
@@ -236,13 +238,18 @@
 | 2 | DONE | Ubah `VERSION_2/pages/public/detail.php`: POST `aksi=ajukan_peminjaman` + `require_role(['warga'])` + flash PRG redirect; tombol kondisional (tamu link login, warga modal, pengelola/admin tidak tampil, buku digital/stok kosong tidak tampil); modal form + modal sukses; JS buka/tutup/focus/disable submit. | `php -l` bersih; render harness CLI: guest dapat link login tanpa modal, warga dapat trigger+modal+nama perpustakaan, pengelola/admin tanpa tombol, buku digital-only tanpa tombol. |
 | 3 | DONE | Tambah `@keyframes modal-in` di `VERSION_2/styles/detail.css`; update status FR-08 di `AGENTS.md`. | `find VERSION_2 -name '*.php' -print0 | xargs -0 -n1 php -l` bersih; skema DB tidak berubah. |
 
-**Deviations:** Tidak ada perubahan skema/ERD. Tes sukses fungsi dilakukan dengan user sementara lalu dibersihkan (seed warga sudah punya 3 peminjaman aktif). Server HTTP `php -S` tidak bisa dibind di lingkungan uji CLI ini; perilaku render diverifikasi lewat harness PHP CLI (`include` dengan session/GET simulasi).
+**Deviations:**
+- Tidak ada perubahan skema/ERD.
+- Follow-up user (setelah implementasi awal): tambah input `rencana_kembali` (date) + validasi server + hitung durasi; tanpa kolom DB baru, disimpan sebagai prefix `catatan`.
+- Follow-up user: tombol pinjam diblokir per status buku sama (`diajukan` = "Pengajuan Sedang Diproses", `disetujui` = "Peminjaman Disetujui", `dipinjam` = "Buku Dipinjam"; status lain boleh ajukan). Server-side ikut dibatasi ke status blokir ini.
+- Tes sukses fungsi dilakukan dengan user sementara lalu dibersihkan (seed warga sudah punya 3 peminjaman aktif).
+- Server HTTP `php -S` tidak bisa dibind di lingkungan uji CLI ini; perilaku render diverifikasi lewat harness PHP CLI (`include` dengan session/GET simulasi).
 
 ## 10. Final Report
 
-- **Summary:** FR-08 terimplementasi. Warga login dapat ajukan peminjaman buku fisik dari `detail.php` lewat modal; data tersimpan atomik (`peminjaman` + `detail_peminjaman` + `log_aktivitas`) dengan kode `PJM-YYYYMMDD-NNNN`. Stok tidak dikurangi.
+- **Summary:** FR-08 terimplementasi. Warga login dapat ajukan peminjaman buku fisik dari `detail.php` lewat modal; data tersimpan atomik (`peminjaman` + `detail_peminjaman` + `log_aktivitas`) dengan kode `PJM-YYYYMMDD-NNNN`. Stok tidak dikurangi. Form mewajibkan rencana tanggal kembali (maks 30 hari, durasi tampil live). Tombol pinjam dikunci per status buku sama (`diajukan`/`disetujui`/`dipinjam`).
 - **Files Changed:** `VERSION_2/hooks/warga.php`, `VERSION_2/pages/public/detail.php`, `VERSION_2/styles/detail.css`, `AGENTS.md`, `docs/00-plan/m5-fr08-ajukan-peminjaman.md`.
-- **Validation:** `php -l` semua file PHP VERSION_2 bersih. Smoke function: perpustakaan/stok terbaca, limit aktif/duplikat/digital-only ditolak, ajukan sukses tercatat lalu dibersihkan. Render harness: tamu->login link, warga->modal+trigger, pengelola/admin->tanpa tombol, digital-only->tanpa tombol.
-- **Limitations:** Stok tidak direservasi saat pengajuan (by design; FR-18 cek ulang). Tidak ada token CSRF (risiko repo-wide, pola existing). `php -S` bind tidak bisa diuji di lingkungan ini; butuh uji HTTP manual di browser/lerd.
+- **Validation:** `php -l` semua file PHP VERSION_2 bersih. Smoke function: tanggal invalid/lampau/>30 hari ditolak; limit/duplikat/digital-only ditolak; ajukan sukses tercatat lalu dibersihkan. Render harness: tamu->login link, warga->modal+trigger, pengelola/admin->tanpa tombol, digital-only->tanpa tombol, status blokir (diajukan/disetujui/dipinjam) tampil label disabled, status lain aktif.
+- **Limitations:** Stok tidak direservasi saat pengajuan (by design; FR-18 cek ulang). Tidak ada token CSRF (risiko repo-wide, pola existing). Rencana kembali disimpan sebagai prefix catatan (tanpa kolom DB). `php -S` bind tidak bisa diuji di lingkungan ini; butuh uji HTTP manual di browser/lerd.
 - **Remaining Work:** FR-09 riwayat/pembatalan warga, FR-17/18/19 pemrosesan pengelola, mekanisme CSRF repo-wide.
-- **Commit:** belum dibuat (menunggu instruksi user).
+- **Commit:** `255ecba` (`feat(peminjaman): ajukan peminjaman buku fisik dari detail (FR-08)`). PR: https://github.com/fjrfthrrhmn/WEB-PROGRAMMING/pull/5
