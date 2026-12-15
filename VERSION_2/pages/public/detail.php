@@ -5,14 +5,34 @@ declare(strict_types=1);
  * FR-05: Detail buku dari database.
  * Menampilkan satu buku beserta ketersediaan fisik/digital. Tombol baca dan
  * unduh mengarah ke ebook.php yang menjaga login (FR-06/FR-07).
+ * FR-08: Warga mengajukan peminjaman fisik lewat modal di halaman ini.
  */
 
 require_once __DIR__ . '/../../hooks/auth.php';
 require_once __DIR__ . '/../../hooks/katalog.php';
+require_once __DIR__ . '/../../hooks/warga.php';
 
 $id     = (int) ($_GET['id'] ?? 0);
 $buku   = katalog_detail($pdo, $id);
 $user   = current_user();
+
+// FR-08: proses pengajuan peminjaman (Post/Redirect/Get).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['aksi'] ?? '') === 'ajukan_peminjaman') {
+    $akun = require_role(['warga']);
+    $buku_id = (int) ($_POST['buku_id'] ?? 0);
+    // Pakai id dari URL agar redirect tetap ke halaman yang sama.
+    if ($buku_id !== $id) {
+        $buku_id = $id;
+    }
+    $catatan = (string) ($_POST['catatan'] ?? '');
+    $rencana_kembali = (string) ($_POST['rencana_kembali'] ?? '');
+    $_SESSION['flash_peminjaman'] = warga_peminjaman_ajukan($pdo, (int) $akun['id'], $buku_id, $catatan, $rencana_kembali);
+    header('Location: detail.php?id=' . $id);
+    exit;
+}
+
+$flash_peminjaman = $_SESSION['flash_peminjaman'] ?? null;
+unset($_SESSION['flash_peminjaman']);
 
 if ($buku === null) {
     http_response_code(404);
@@ -28,18 +48,31 @@ $warna_kategori = static function (string $nama): string {
 $judul_halaman = $buku !== null ? (string) $buku['judul'] : 'Buku tidak ditemukan';
 
 // Ketersediaan: stok fisik dan/atau file digital sesuai tipe akses.
-$tipe       = (string) ($buku['tipe_akses'] ?? 'fisik');
-$stok       = (int) ($buku['total_tersedia'] ?? 0);
-$koleksi    = (int) ($buku['total_koleksi'] ?? 0);
-$ada_fisik  = $tipe !== 'digital' && $stok > 0;
+$tipe        = (string) ($buku['tipe_akses'] ?? 'fisik');
+$stok        = (int) ($buku['total_tersedia'] ?? 0);
+$koleksi     = (int) ($buku['total_koleksi'] ?? 0);
+$ada_fisik   = $tipe !== 'digital' && $stok > 0;
 $ada_digital = $tipe !== 'fisik' && !empty($buku['tersedia_digital']);
-$tersedia   = $ada_fisik || $ada_digital;
+$tersedia    = $ada_fisik || $ada_digital;
 
 // Tamu diarahkan ke login untuk aksi baca/unduh/pinjam.
 $login_url  = '../auth/login.php';
 $aksi_digital_url = static function (int $id, string $mode) use ($user, $login_url): string {
     return $user === null ? $login_url : 'ebook.php?id=' . $id . '&mode=' . $mode;
 };
+
+// FR-08: data perpustakaan untuk modal pengajuan (hanya buku fisik/keduanya).
+$perpus_stok = $buku !== null && $tipe !== 'digital'
+    ? warga_perpustakaan_stok($pdo, $id)
+    : null;
+$bisa_ajukan = $buku !== null && $tipe !== 'digital' && $perpus_stok !== null;
+$role_user = $user['role'] ?? null;
+$status_peminjaman_blokir = $bisa_ajukan && $role_user === 'warga'
+    ? warga_peminjaman_status_blokir($pdo, (int) $user['id'], $id)
+    : null;
+$pengaturan_peminjaman = $bisa_ajukan && $role_user === 'warga' && $status_peminjaman_blokir === null
+    ? warga_pengaturan_peminjaman($pdo)
+    : ['durasi_pinjam_hari' => 7, 'maks_buku_per_pinjam' => 3, 'maks_peminjaman_aktif' => 3, 'batas_ambil_hari' => 2];
 
 // Buku terkait hanya bila buku ditemukan.
 $buku_lain = $buku !== null
@@ -237,7 +270,7 @@ $cover_src = $cover !== '' ? '../../' . ltrim($cover, '/') : '';
               </div>
 
               <!-- Actions -->
-              <div class="book-detail-actions">
+              <div class="book-detail-actions<?= $tipe === 'keduanya' ? ' book-detail-actions--split' : '' ?>">
                 <?php if ($ada_digital): ?>
                   <a href="<?= e($aksi_digital_url($id, 'baca')) ?>" class="btn btn-primary">
                     <re-icon icon="book-open" class="size-5 stroke-2"></re-icon>
@@ -249,7 +282,36 @@ $cover_src = $cover !== '' ? '../../' . ltrim($cover, '/') : '';
                   </a>
                 <?php endif; ?>
 
-                <?php if ($tipe !== 'digital'): ?>
+                <?php if ($bisa_ajukan && $role_user === 'warga' && $status_peminjaman_blokir !== null): ?>
+                  <button
+                    type="button"
+                    class="btn <?= $ada_digital ? 'btn-outline' : 'btn-primary' ?>"
+                    disabled
+                    aria-disabled="true"
+                  >
+                    <re-icon icon="book-open" class="size-5 stroke-2"></re-icon>
+                    <?php
+                    $label_blokir = 'Pengajuan Sedang Diproses';
+                    if ($status_peminjaman_blokir === 'disetujui') {
+                        $label_blokir = 'Peminjaman Disetujui';
+                    } elseif ($status_peminjaman_blokir === 'dipinjam') {
+                        $label_blokir = 'Buku Dipinjam';
+                    }
+                    echo e($label_blokir);
+                    ?>
+                  </button>
+                <?php elseif ($bisa_ajukan && $role_user === 'warga'): ?>
+                  <button
+                    type="button"
+                    id="btn-ajukan-peminjaman"
+                    class="btn <?= $ada_digital ? 'btn-outline' : 'btn-primary' ?>"
+                    data-open-peminjaman
+                  >
+                    <re-icon icon="book-open" class="size-5 stroke-2"></re-icon>
+                    Ajukan Peminjaman
+                    <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon>
+                  </button>
+                <?php elseif ($bisa_ajukan && $user === null): ?>
                   <a href="<?= $login_url ?>" class="btn <?= $ada_digital ? 'btn-outline' : 'btn-primary' ?>">
                     <re-icon icon="book-open" class="size-5 stroke-2"></re-icon>
                     Ajukan Peminjaman
@@ -395,6 +457,145 @@ $cover_src = $cover !== '' ? '../../' . ltrim($cover, '/') : '';
             </div>
           </section>
         <?php endif; ?>
+
+        <?php if ($bisa_ajukan && $role_user === 'warga' && $status_peminjaman_blokir === null): ?>
+          <!-- FR-08: Modal pengajuan peminjaman -->
+          <dialog
+            id="modal-peminjaman"
+            class="m-auto w-[calc(100%-2rem)] max-w-lg border-0 bg-transparent p-0 text-[var(--foreground)] backdrop:bg-[var(--foreground)]/45 backdrop:backdrop-blur-sm motion-safe:animate-[modal-in_200ms_ease-out]"
+            aria-labelledby="modal-peminjaman-title"
+            aria-describedby="modal-peminjaman-desc"
+          >
+            <div class="rounded-[calc(var(--radius)+4px)] border border-[var(--border)] bg-[var(--card)] p-6 shadow-lg">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <p class="text-sm font-medium text-[var(--primary)]">Peminjaman fisik</p>
+                  <h2 id="modal-peminjaman-title" class="mt-1 text-xl font-semibold tracking-tight">
+                    Ajukan peminjaman
+                  </h2>
+                  <p id="modal-peminjaman-desc" class="mt-1 text-sm leading-6 text-[var(--muted-foreground)]">
+                    Pengajuan diverifikasi pengelola sebelum buku diambil di balai.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                  data-close
+                  aria-label="Tutup"
+                >
+                  <re-icon icon="x" class="size-5 stroke-2"></re-icon>
+                </button>
+              </div>
+
+              <div class="mt-5 rounded-xl border border-[var(--border)] bg-[var(--muted)]/40 p-4">
+                <p class="text-xs font-medium uppercase tracking-[0.08em] text-[var(--muted-foreground)]">Buku</p>
+                <p class="mt-1 font-medium text-[var(--foreground)]"><?= e($buku['judul']) ?></p>
+                <p class="mt-0.5 text-sm text-[var(--muted-foreground)]"><?= e($buku['penulis']) ?></p>
+              </div>
+
+              <div class="mt-4 rounded-xl border border-[var(--border)] p-4">
+                <p class="text-xs font-medium uppercase tracking-[0.08em] text-[var(--muted-foreground)]">Ambil di</p>
+                <p class="mt-1 font-medium text-[var(--foreground)]"><?= e((string) $perpus_stok['nama']) ?></p>
+                <p class="mt-1 text-sm leading-6 text-[var(--muted-foreground)]"><?= e((string) $perpus_stok['alamat']) ?></p>
+                <?php if (trim((string) ($perpus_stok['jam_operasional'] ?? '')) !== ''): ?>
+                  <p class="mt-2 text-sm text-[var(--muted-foreground)]">
+                    Jam operasional: <span class="text-[var(--foreground)]"><?= e((string) $perpus_stok['jam_operasional']) ?></span>
+                  </p>
+                <?php endif; ?>
+              </div>
+
+              <?php if (is_array($flash_peminjaman) && empty($flash_peminjaman['ok'])): ?>
+                <div
+                  id="peminjaman-error"
+                  class="mt-4 rounded-xl border border-[var(--destructive)]/30 bg-[var(--destructive)]/8 px-4 py-3 text-sm text-[var(--destructive)]"
+                  role="alert"
+                >
+                  <?= e((string) ($flash_peminjaman['pesan'] ?? 'Pengajuan gagal.')) ?>
+                </div>
+              <?php endif; ?>
+
+              <form method="post" action="detail.php?id=<?= $id ?>" class="mt-5" id="form-peminjaman">
+                <input type="hidden" name="aksi" value="ajukan_peminjaman" />
+                <input type="hidden" name="buku_id" value="<?= $id ?>" />
+
+                <?php
+                $hari_ini = new DateTimeImmutable('today');
+                $tgl_default = $hari_ini->modify('+' . (int) $pengaturan_peminjaman['durasi_pinjam_hari'] . ' days');
+                $tgl_maks = $hari_ini->modify('+30 days');
+                $nilai_rencana = is_array($flash_peminjaman) && empty($flash_peminjaman['ok']) ? (string) ($_POST['rencana_kembali'] ?? '') : '';
+                if ($nilai_rencana === '') {
+                    $nilai_rencana = $tgl_default->format('Y-m-d');
+                }
+                ?>
+
+                <label for="rencana-kembali" class="text-sm font-medium text-[var(--foreground)]">
+                  Rencana tanggal kembali
+                </label>
+                <input
+                  id="rencana-kembali"
+                  name="rencana_kembali"
+                  type="date"
+                  required
+                  min="<?= e($hari_ini->format('Y-m-d')) ?>"
+                  max="<?= e($tgl_maks->format('Y-m-d')) ?>"
+                  value="<?= e($nilai_rencana) ?>"
+                  class="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-sm text-[var(--foreground)] outline-none transition-[border-color,box-shadow] focus:border-[var(--ring)] focus:ring-2 focus:ring-[var(--ring)]/20"
+                />
+                <p id="rencana-durasi" class="mt-1.5 text-xs text-[var(--muted-foreground)]">
+                  Durasi pinjam: <?= (int) $pengaturan_peminjaman['durasi_pinjam_hari'] ?> hari (acuan).
+                </p>
+
+                <label for="catatan-peminjaman" class="mt-4 block text-sm font-medium text-[var(--foreground)]">
+                  Catatan <span class="font-normal text-[var(--muted-foreground)]">(opsional)</span>
+                </label>
+                <textarea
+                  id="catatan-peminjaman"
+                  name="catatan"
+                  rows="3"
+                  maxlength="500"
+                  class="mt-2 w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-sm leading-6 text-[var(--foreground)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--muted-foreground)] focus:border-[var(--ring)] focus:ring-2 focus:ring-[var(--ring)]/20"
+                  placeholder="Contoh: saya ambil besok pagi."
+                ><?= e(is_array($flash_peminjaman) && empty($flash_peminjaman['ok']) ? (string) ($_POST['catatan'] ?? '') : '') ?></textarea>
+                <p class="mt-1.5 text-xs text-[var(--muted-foreground)]">Maksimal 500 karakter.</p>
+
+                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                  <button type="button" class="btn btn-outline" data-close>Batal</button>
+                  <button type="submit" class="btn btn-primary" id="btn-kirim-peminjaman">
+                    Kirim pengajuan
+                  </button>
+                </div>
+              </form>
+            </div>
+          </dialog>
+
+        <?php endif; ?>
+
+        <?php if (is_array($flash_peminjaman) && !empty($flash_peminjaman['ok']) && $role_user === 'warga'): ?>
+          <!-- FR-08: Modal sukses pengajuan -->
+          <dialog
+            id="modal-peminjaman-sukses"
+            class="m-auto w-[calc(100%-2rem)] max-w-sm border-0 bg-transparent p-0 text-[var(--foreground)] backdrop:bg-[var(--foreground)]/45 backdrop:backdrop-blur-sm motion-safe:animate-[modal-in_200ms_ease-out]"
+            aria-labelledby="modal-sukses-title"
+            aria-describedby="modal-sukses-text"
+          >
+            <div class="flex flex-col items-center gap-3 rounded-[calc(var(--radius)+4px)] border border-[var(--border)] bg-[var(--card)] p-6 text-center shadow-lg">
+              <span class="mb-1 grid size-14 place-items-center rounded-full bg-[var(--primary)]/12 text-[var(--primary)]" aria-hidden="true">
+                <re-icon icon="check-circle" class="size-7 stroke-2"></re-icon>
+              </span>
+              <h2 id="modal-sukses-title" class="text-lg font-semibold tracking-tight">Pengajuan dikirim</h2>
+              <p id="modal-sukses-text" class="text-sm leading-6 text-[var(--muted-foreground)]">
+                Menunggu verifikasi pengelola. Tunjukkan kode ini saat mengambil buku.
+              </p>
+              <div class="w-full rounded-xl border border-[var(--border)] bg-[var(--muted)]/40 px-4 py-3">
+                <p class="text-xs font-medium uppercase tracking-[0.08em] text-[var(--muted-foreground)]">Kode pengajuan</p>
+                <p class="mt-1 font-mono text-base font-semibold tracking-wide text-[var(--foreground)]">
+                  <?= e((string) ($flash_peminjaman['kode'] ?? '')) ?>
+                </p>
+              </div>
+              <button type="button" class="btn btn-primary mt-2 w-full" data-close>Tutup</button>
+            </div>
+          </dialog>
+        <?php endif; ?>
       <?php endif; ?>
     </main>
 
@@ -402,5 +603,72 @@ $cover_src = $cover !== '' ? '../../' . ltrim($cover, '/') : '';
     <?php include __DIR__ . '/../../partials/footer.php'; ?>
 
     <script src="https://unpkg.com/reicon/cdn/reicon.js"></script>
+    <script>
+      (() => {
+        const form = document.getElementById('form-peminjaman');
+        const modal = document.getElementById('modal-peminjaman');
+        const modalSukses = document.getElementById('modal-peminjaman-sukses');
+        const openBtn = document.querySelector('[data-open-peminjaman]');
+        let trigger = openBtn;
+
+        function bindDialog(dialog) {
+          if (!dialog) return;
+          dialog.querySelectorAll('[data-close]').forEach((btn) => {
+            btn.addEventListener('click', () => dialog.close());
+          });
+          dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+          });
+          dialog.addEventListener('close', () => {
+            if (trigger && typeof trigger.focus === 'function') {
+              trigger.focus({ preventScroll: true });
+            }
+          });
+        }
+
+        bindDialog(modal);
+        bindDialog(modalSukses);
+
+        if (openBtn && modal) {
+          openBtn.addEventListener('click', () => {
+            trigger = openBtn;
+            modal.showModal();
+          });
+        }
+
+        const inputRencana = document.getElementById('rencana-kembali');
+        const infoDurasi = document.getElementById('rencana-durasi');
+        function updateDurasi() {
+          if (!inputRencana || !infoDurasi || !inputRencana.value) return;
+          const today = new Date();
+          const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+          const picked = new Date(inputRencana.value + 'T00:00:00');
+          const days = Math.round((picked - start) / 86400000);
+          infoDurasi.textContent = days >= 0
+            ? 'Durasi pinjam: ' + days + ' hari (dari hari ini).'
+            : 'Tanggal rencana kembali tidak valid.';
+        }
+        if (inputRencana) {
+          inputRencana.addEventListener('change', updateDurasi);
+          updateDurasi();
+        }
+
+        if (form) {
+          form.addEventListener('submit', () => {
+            const btn = document.getElementById('btn-kirim-peminjaman');
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = 'Mengirim...';
+            }
+          });
+        }
+
+        <?php if (is_array($flash_peminjaman) && !empty($flash_peminjaman['ok'])): ?>
+        if (modalSukses) { trigger = openBtn; modalSukses.showModal(); }
+        <?php elseif (is_array($flash_peminjaman) && isset($flash_peminjaman['ok'])): ?>
+        if (modal) { trigger = openBtn; modal.showModal(); }
+        <?php endif; ?>
+      })();
+    </script>
   </body>
 </html>
