@@ -36,15 +36,23 @@ function beranda_buku_terbaru(PDO $pdo, int $limit = 8): array
 }
 
 /**
- * Semua kategori beserta buku pertamanya (tanpa N+1: 2 query, grouping di PHP).
+ * 3 kategori dengan buku terbanyak beserta buku pertamanya
+ * (tanpa N+1: 2 query, grouping di PHP).
  *
- * @return array Setiap item: id, nama, slug, deskripsi, buku => [[id, judul, cover], ...]
+ * @return array Setiap item: id, nama, slug, deskripsi, jumlah_buku, buku => [[id, judul, cover], ...]
  */
 function beranda_kategori_dengan_buku(PDO $pdo, int $per_kategori = 3): array
 {
     $per_kategori = max(0, $per_kategori);
 
-    $stmt = $pdo->query('SELECT id, nama, slug, deskripsi FROM kategori ORDER BY nama ASC');
+    $stmt = $pdo->query(
+        'SELECT k.id, k.nama, k.slug, k.deskripsi, COUNT(b.id) AS jumlah_buku
+           FROM kategori k
+           LEFT JOIN buku b ON b.kategori_id = k.id
+          GROUP BY k.id, k.nama, k.slug, k.deskripsi
+          ORDER BY jumlah_buku DESC, k.nama ASC
+          LIMIT 3'
+    );
     $kategori = $stmt->fetchAll();
 
     $stmt = $pdo->query(
