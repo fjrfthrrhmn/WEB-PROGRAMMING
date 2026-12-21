@@ -2,16 +2,16 @@
 declare(strict_types=1);
 
 /**
- * Logika data Dashboard Admin — kumpulan function pengambilan data.
+ * Logika data Dashboard Admin - kumpulan function pengambilan data.
  *
  * Daftar function:
  *   admin_users($pdo)            FR-22 - daftar pengguna
  *   admin_books($pdo)            FR-27 - daftar buku
+ *   admin_cari_pengguna($pdo,$q) FR-26 - cari pengguna
+ *   admin_cari_buku($pdo,$q)     FR-29 - cari buku
  *   admin_loan_requests($pdo)    FR-30 - daftar pengajuan peminjaman buku fisik
+ *   admin_overview($pdo)         Ringkasan KPI, grafik, dan gauge dashboard
  *   admin_tanggal($datetime)     ubah datetime database jadi teks tampilan
- *
- * Setiap function mengembalikan baris tabel yang siap dipakai dashboard.js:
- * ['name' => ..., 'sub' => ..., 'cells' => [...], 'status' => ...].
  */
 
 /** FR-22: Melihat data daftar pengguna. */
@@ -94,6 +94,50 @@ function admin_books(PDO $pdo): array
     return $rows;
 }
 
+/** FR-26: Cari pengguna berdasarkan nama, email, ID, peran, atau status. */
+function admin_cari_pengguna(PDO $pdo, string $q = ''): array
+{
+    $rows = admin_users($pdo);
+    $q = strtolower(trim($q));
+    if ($q === '') {
+        return $rows;
+    }
+
+    $hasil = [];
+    foreach ($rows as $row) {
+        $id    = strtolower((string) ($row['cells'][0] ?? ''));
+        $peran = strtolower((string) ($row['cells'][2] ?? ''));
+        $teks  = strtolower($row['name'] . ' ' . $row['sub'] . ' ' . $id . ' ' . $peran . ' ' . $row['status']);
+        if (str_contains($teks, $q)) {
+            $hasil[] = $row;
+        }
+    }
+
+    return $hasil;
+}
+
+/** FR-29: Cari buku berdasarkan judul, penulis, kategori, kode, atau status. */
+function admin_cari_buku(PDO $pdo, string $q = ''): array
+{
+    $rows = admin_books($pdo);
+    $q = strtolower(trim($q));
+    if ($q === '') {
+        return $rows;
+    }
+
+    $hasil = [];
+    foreach ($rows as $row) {
+        $kode     = strtolower((string) ($row['cells'][0] ?? ''));
+        $kategori = strtolower((string) ($row['cells'][1] ?? ''));
+        $teks     = strtolower($row['name'] . ' ' . $row['sub'] . ' ' . $kode . ' ' . $kategori . ' ' . $row['status']);
+        if (str_contains($teks, $q)) {
+            $hasil[] = $row;
+        }
+    }
+
+    return $hasil;
+}
+
 /** FR-30: Melihat daftar pengajuan peminjaman buku fisik. */
 function admin_loan_requests(PDO $pdo): array
 {
@@ -131,6 +175,136 @@ function admin_loan_requests(PDO $pdo): array
     }
 
     return $rows;
+}
+
+/** Ringkasan overview dashboard admin: KPI, grafik aktivitas, dan gauge ketersediaan. */
+function admin_overview(PDO $pdo): array
+{
+    $bulanNama = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    $now = new DateTimeImmutable('first day of this month');
+    $thisMonth = $now->format('Y-m');
+    $prevMonth = $now->modify('-1 month')->format('Y-m');
+
+    $count = static function (PDO $pdo, string $sql, array $params = []): int {
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    };
+
+    $kpi = static function (string $label, int $value, int $previous, string $icon) {
+        return ['label' => $label, 'value' => $value, 'previous' => $previous, 'icon' => $icon, 'tone' => 'neutral'];
+    };
+
+    $kpis = [
+        $kpi(
+            'Total Pengguna',
+            $count($pdo, 'SELECT COUNT(*) FROM users'),
+            $count($pdo, "SELECT COUNT(*) FROM users WHERE DATE_FORMAT(created_at, '%Y-%m') < :m", ['m' => $thisMonth]),
+            'users'
+        ),
+        $kpi(
+            'Total Buku',
+            $count($pdo, 'SELECT COUNT(*) FROM buku'),
+            $count($pdo, "SELECT COUNT(*) FROM buku WHERE DATE_FORMAT(created_at, '%Y-%m') < :m", ['m' => $thisMonth]),
+            'book'
+        ),
+        $kpi(
+            'Pengajuan Menunggu',
+            $count($pdo, "SELECT COUNT(*) FROM peminjaman WHERE status = 'diajukan'"),
+            $count($pdo, "SELECT COUNT(*) FROM peminjaman WHERE status = 'diajukan' AND DATE_FORMAT(tanggal_pengajuan, '%Y-%m') = :m", ['m' => $prevMonth]),
+            'document'
+        ),
+        $kpi(
+            'Sedang Dipinjam',
+            $count($pdo, "SELECT COUNT(*) FROM peminjaman WHERE status IN ('dipinjam','terlambat')"),
+            $count($pdo, "SELECT COUNT(*) FROM peminjaman WHERE status IN ('dipinjam','terlambat') AND DATE_FORMAT(tanggal_pengajuan, '%Y-%m') = :m", ['m' => $prevMonth]),
+            'clock-square'
+        ),
+    ];
+
+    // Grafik 8 bulan terakhir (bulan berjalan termasuk).
+    $months = [];
+    for ($i = 7; $i >= 0; $i--) {
+        $dt = $now->modify("-{$i} months");
+        $months[] = ['key' => $dt->format('Y-m'), 'label' => $bulanNama[(int) $dt->format('n') - 1], 'year' => (int) $dt->format('Y')];
+    }
+    $monthKeys = array_column($months, 'key');
+    $start = $monthKeys[0] . '-01';
+
+    $monthly = static function (PDO $pdo, string $sql, array $params, array $keys): array {
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $map = [];
+        foreach ($stmt as $row) {
+            $map[$row['ym']] = (int) $row['n'];
+        }
+        $out = [];
+        foreach ($keys as $k) {
+            $out[] = $map[$k] ?? 0;
+        }
+        return $out;
+    };
+
+    $seriesPinjam = $monthly(
+        $pdo,
+        "SELECT DATE_FORMAT(tanggal_pengajuan, '%Y-%m') AS ym, COUNT(*) AS n
+           FROM peminjaman WHERE tanggal_pengajuan >= :start GROUP BY ym",
+        ['start' => $start],
+        $monthKeys
+    );
+    $seriesAkses = $monthly(
+        $pdo,
+        "SELECT DATE_FORMAT(downloaded_at, '%Y-%m') AS ym, COUNT(*) AS n
+           FROM unduhan_buku WHERE downloaded_at >= :start GROUP BY ym",
+        ['start' => $start],
+        $monthKeys
+    );
+    $seriesUser = $monthly(
+        $pdo,
+        "SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym, COUNT(*) AS n
+           FROM users WHERE created_at >= :start GROUP BY ym",
+        ['start' => $start],
+        $monthKeys
+    );
+
+    $maxVal = max(1, max($seriesPinjam ?: [0]), max($seriesAkses ?: [0]), max($seriesUser ?: [0]));
+    $step = (int) max(1, ceil($maxVal / 4));
+    $yMax = $step * 4;
+
+    $chart = [
+        'title'       => 'Aktivitas Perpustakaan',
+        'periodLabel' => '8 Bulan Terakhir',
+        'year'        => $months[count($months) - 1]['year'],
+        'labels'      => array_column($months, 'label'),
+        'series'      => [
+            ['name' => 'Peminjaman Fisik', 'values' => $seriesPinjam],
+            ['name' => 'Akses Digital', 'values' => $seriesAkses],
+            ['name' => 'Pengguna Baru', 'values' => $seriesUser],
+        ],
+        'y'           => ['max' => $yMax, 'step' => $step],
+        'activeIndex' => count($months) - 1,
+    ];
+
+    // Gauge ketersediaan buku fisik (semua perpustakaan).
+    $stok = $pdo->query(
+        'SELECT COALESCE(SUM(jumlah_total), 0) AS total, COALESCE(SUM(jumlah_tersedia), 0) AS tersedia FROM stok_buku'
+    )->fetch() ?: ['total' => 0, 'tersedia' => 0];
+    $totalStok = (int) $stok['total'];
+    $tersediaStok = (int) $stok['tersedia'];
+    $percent = $totalStok > 0 ? round(($tersediaStok / $totalStok) * 100, 1) : 0.0;
+    $judulDigital = $count($pdo, "SELECT COUNT(*) FROM buku_digital WHERE status = 'tersedia'");
+
+    $gauge = [
+        'title'   => 'Ketersediaan Buku Fisik',
+        'percent' => $percent,
+        'label'   => 'Tersedia',
+        'stats'   => [
+            ['label' => 'Fisik Tersedia', 'value' => (string) $tersediaStok, 'tag' => 'dari ' . $totalStok, 'dark' => false],
+            ['label' => 'Judul Digital', 'value' => (string) $judulDigital, 'tag' => 'baca/unduh', 'dark' => true],
+        ],
+    ];
+
+    return ['kpis' => $kpis, 'chart' => $chart, 'gauge' => $gauge];
 }
 
 /** Ubah datetime database menjadi teks, mis. "08 Des 2026" (+jam bila diminta). */

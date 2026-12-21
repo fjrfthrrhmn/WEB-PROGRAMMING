@@ -120,12 +120,10 @@ function login(PDO $pdo, string $email, string $password): ?string
     $akun_aktif = $account !== false && $account['status'] === 'aktif';
 
     if (!$password_cocok || !$akun_aktif) {
-        // Pesan sengaja umum agar tidak membocorkan email mana yang terdaftar.
         return 'Email atau kata sandi salah, atau akun tidak aktif.';
     }
 
     // 3. Simpan identitas user ke session.
-    // session_regenerate_id mencegah session fixation.
     session_regenerate_id(true);
     $_SESSION['user'] = [
         'id'           => (int) $account['id'],

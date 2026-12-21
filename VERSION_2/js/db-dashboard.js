@@ -1,4 +1,4 @@
-/* DesaBaca — Data statis Dashboard Super Admin (taruh di scripts/dashboard-data.js)
+﻿/* DesaBaca - Data statis Dashboard Super Admin (taruh di scripts/dashboard-data.js)
    Hanya contoh untuk kebutuhan UI. Muat SEBELUM dashboard.js. */
 window.DASHBOARD_DATA = {
   admin: { name: "Super Admin", email: "superadmin@desabaca.id" },
@@ -117,7 +117,7 @@ window.DASHBOARD_DATA = {
       id: "pengguna",
       title: "Data Pengguna",
       subtitle: "Pengguna terbaru yang terdaftar di sistem.",
-      pageSize: 3,
+      pageSize: 30,
       searchPlaceholder: "Cari pengguna...",
       add: { label: "Tambah Pengguna", icon: "user-add" },
       viewAll: { label: "Lihat Semua", href: "pengguna.html" },
@@ -177,7 +177,7 @@ window.DASHBOARD_DATA = {
       id: "buku",
       title: "Data Buku",
       subtitle: "Koleksi fisik dan digital yang dikelola.",
-      pageSize: 3,
+      pageSize: 30,
       searchPlaceholder: "Cari buku...",
       add: { label: "Tambah Buku", icon: "add" },
       viewAll: { label: "Lihat Semua", href: "buku.html" },
@@ -218,7 +218,7 @@ window.DASHBOARD_DATA = {
         {
           name: "Panduan Bertani Organik",
           sub: "Tim Penyuluh Tani",
-          cells: ["BK-0104", "Pertanian", "Digital", "—"],
+          cells: ["BK-0104", "Pertanian", "Digital", "â€”"],
           status: "digital",
         },
         {
@@ -233,7 +233,7 @@ window.DASHBOARD_DATA = {
       id: "peminjaman",
       title: "Pengajuan Peminjaman Terbaru",
       subtitle: "Pantau pengajuan dan peminjaman buku fisik.",
-      pageSize: 3,
+      pageSize: 30,
       searchPlaceholder: "Cari pengajuan...",
       add: null,
       viewAll: { label: "Lihat Semua", href: "peminjaman.html" },
@@ -251,13 +251,13 @@ window.DASHBOARD_DATA = {
         {
           name: "Laskar Pelangi",
           sub: "Andrea Hirata",
-          cells: ["PJM-0241", "08 Des 2026", "Budi Santoso", "—"],
+          cells: ["PJM-0241", "08 Des 2026", "Budi Santoso", "â€”"],
           status: "menunggu",
         },
         {
           name: "Bumi Manusia",
           sub: "Pramoedya A. Toer",
-          cells: ["PJM-0240", "08 Des 2026", "Siti Aminah", "—"],
+          cells: ["PJM-0240", "08 Des 2026", "Siti Aminah", "â€”"],
           status: "menunggu",
         },
         {
@@ -282,3 +282,4 @@ window.DASHBOARD_DATA = {
     },
   ],
 };
+

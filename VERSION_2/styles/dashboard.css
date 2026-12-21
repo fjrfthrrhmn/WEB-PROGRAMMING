@@ -160,3 +160,5 @@ re-icon { flex: none; }
 .d-pager__btn:disabled { opacity: .45; cursor: not-allowed; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.d-pager__size { display: inline-flex; align-items: center; gap: .5rem; font-size: .82rem; color: var(--muted-foreground); }
+.d-size { height: 2.1rem; padding: 0 .6rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); font: inherit; font-size: .82rem; }
