@@ -1,11 +1,36 @@
 <?php
 declare(strict_types=1);
 
-// Sesi agar navbar bisa menampilkan avatar saat sudah login (tanpa koneksi DB).
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
-    session_start();
-}
+/**
+ * Beranda publik.
+ * Kategori dan daftar buku diambil dari database (hooks/beranda.php);
+ * section informasi perpustakaan tetap statis.
+ */
+
+require_once __DIR__ . '/../../hooks/auth.php';
+require_once __DIR__ . '/../../hooks/beranda.php';
+
+$buku_terbaru = beranda_buku_terbaru($pdo, 8);
+$daftar_kategori = beranda_kategori_dengan_buku($pdo, 3);
+
+$label_akses = ['fisik' => 'Fisik', 'digital' => 'Digital', 'keduanya' => 'Fisik & Digital'];
+
+// Warna badge kategori stabil per nama, sama seperti katalog.
+$warna_kategori = static function (string $nama): string {
+    return 'hsl(' . (crc32($nama) % 360) . ' 32% 30%)';
+};
+
+// Palet gradasi/ikon kartu kategori existing, di-cycle berdasarkan indeks.
+$gradasi_kategori = [
+    'linear-gradient(to top, #171326 0%, #30204d 55%, #49316b 100%)',
+    'linear-gradient(to top, #142522 0%, #20483c 55%, #326653 100%)',
+    'linear-gradient(to top, #291b17 0%, #523025 55%, #754837 100%)',
+];
+$ikon_kategori = ['✦', '✧', '✺'];
+$posisi_buku = ['book--left', 'book--center', 'book--right'];
+
+// CTA hero mengikuti status login: tamu ke login, yang sudah login tetap di beranda.
+$cta_href = current_user() !== null ? 'beranda.php' : '../auth/login.php';
 ?>
 <!doctype html>
 <html lang="id">
@@ -74,7 +99,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
           </p>
 
           <a
-            href="../auth/login.php"
+            href="<?= e($cta_href) ?>"
             class="btn btn-primary mt-8 inline-flex items-center gap-2"
           >
             Mulai Membaca
@@ -125,195 +150,73 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
             </p>
           </div>
 
+          <?php if ($daftar_kategori === []): ?>
+            <div
+              class="rounded-2xl border border-dashed border-border bg-[var(--card)] px-6 py-16 text-center"
+            >
+              <p class="font-medium text-[var(--foreground)]">Belum ada kategori buku.</p>
+              <p class="mt-1 text-sm text-[var(--muted-foreground)]">
+                Kategori akan tampil di sini setelah pengelola menambahkannya.
+              </p>
+            </div>
+          <?php else: ?>
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            <!-- Category 1 -->
-            <article
-              class="category-card group"
-              style="
-                background: linear-gradient(
-                  to top,
-                  #171326 0%,
-                  #30204d 55%,
-                  #49316b 100%
-                );
-              "
-            >
-              <div class="book-display" aria-label="Pilihan buku fiksi">
-                <a
-                  href="#koleksi"
-                  class="book book--left"
-                  aria-label="Lihat buku fiksi pertama"
-                >
-                  <img
-                    src="../../assets/books/1-book-fantasy.jpg"
-                    alt="Sampul buku fiksi pertama"
-                    loading="lazy"
-                  />
-                </a>
-
-                <a
-                  href="#koleksi"
-                  class="book book--center"
-                  aria-label="Lihat buku fiksi kedua"
-                >
-                  <img
-                    src="../../assets/books/2-book-fantasy.jpg"
-                    alt="Sampul buku fiksi kedua"
-                    loading="lazy"
-                  />
-                </a>
-
-                <a
-                  href="#koleksi"
-                  class="book book--right"
-                  aria-label="Lihat buku fiksi ketiga"
-                >
-                  <img
-                    src="../../assets/books/3-book-fantasy.jpg"
-                    alt="Sampul buku fiksi ketiga"
-                    loading="lazy"
-                  />
-                </a>
-              </div>
-
-              <div class="mt-10 category-card__header">
-                <div>
-                  <h3 class="category-card__title">Fiksi & Novel</h3>
-                  <p class="category-card__description">
-                    Cerita, imajinasi, dan petualangan baru.
-                  </p>
-                </div>
-
-                <span class="category-card__icon" aria-hidden="true">✦</span>
-              </div>
-            </article>
-
-            <!-- Category 2 -->
-            <article
-              class="category-card group"
-              style="
-                background: linear-gradient(
-                  to top,
-                  #142522 0%,
-                  #20483c 55%,
-                  #326653 100%
-                );
-              "
-            >
-              <div class="book-display" aria-label="Pilihan buku pendidikan">
-                <a
-                  href="#koleksi"
-                  class="book book--left"
-                  aria-label="Lihat buku pendidikan pertama"
-                >
-                  <img
-                    src="../../assets/books/13-book-knowledge.jpg"
-                    alt="Sampul buku pendidikan pertama"
-                    loading="lazy"
-                  />
-                </a>
-
-                <a
-                  href="#koleksi"
-                  class="book book--center"
-                  aria-label="Lihat buku pendidikan kedua"
-                >
-                  <img
-                    src="../../assets/books/14-book-knowledge.jpg"
-                    alt="Sampul buku pendidikan kedua"
-                    loading="lazy"
-                  />
-                </a>
-
-                <a
-                  href="#koleksi"
-                  class="book book--right"
-                  aria-label="Lihat buku pendidikan ketiga"
-                >
-                  <img
-                    src="../../assets/books/15-book-knowledge.jpg"
-                    alt="Sampul buku pendidikan ketiga"
-                    loading="lazy"
-                  />
-                </a>
-              </div>
-
-              <div class="mt-10 category-card__header">
-                <div>
-                  <h3 class="category-card__title">Pendidikan</h3>
-                  <p class="category-card__description">
-                    Perluas wawasan dan pelajari hal baru.
-                  </p>
-                </div>
-
-                <span class="category-card__icon" aria-hidden="true">✧</span>
-              </div>
-            </article>
-
-            <!-- Category 3 -->
-            <article
-              class="category-card group"
-              style="
-                background: linear-gradient(
-                  to top,
-                  #291b17 0%,
-                  #523025 55%,
-                  #754837 100%
-                );
-              "
-            >
-              <div
-                class="book-display"
-                aria-label="Pilihan buku sejarah dan budaya"
+            <?php foreach ($daftar_kategori as $i => $kat): ?>
+              <?php
+              $nama_kat = (string) $kat['nama'];
+              $desk_kat = trim((string) ($kat['deskripsi'] ?? ''));
+              ?>
+              <article
+                class="category-card group"
+                style="background: <?= e($gradasi_kategori[$i % count($gradasi_kategori)]) ?>;"
               >
-                <a
-                  href="#koleksi"
-                  class="book book--left"
-                  aria-label="Lihat buku sejarah pertama"
-                >
-                  <img
-                    src="../../assets/books/7-book-history.jpg"
-                    alt="Sampul buku sejarah pertama"
-                    loading="lazy"
-                  />
-                </a>
-
-                <a
-                  href="#koleksi"
-                  class="book book--center"
-                  aria-label="Lihat buku sejarah kedua"
-                >
-                  <img
-                    src="../../assets/books/8-book-history.jpg"
-                    alt="Sampul buku sejarah kedua"
-                    loading="lazy"
-                  />
-                </a>
-
-                <a
-                  href="#koleksi"
-                  class="book book--right"
-                  aria-label="Lihat buku sejarah ketiga"
-                >
-                  <img
-                    src="../../assets/books/9-book-history.jpg"
-                    alt="Sampul buku sejarah ketiga"
-                    loading="lazy"
-                  />
-                </a>
-              </div>
-              <div class="mt-10 category-card__header">
-                <div>
-                  <h3 class="category-card__title">Sejarah & Budaya</h3>
-                  <p class="category-card__description">
-                    Kenali sejarah, tradisi, dan kekayaan budaya.
-                  </p>
+                <div class="book-display" aria-label="Pilihan buku <?= e($nama_kat) ?>">
+                  <?php if ($kat['buku'] === []): ?>
+                    <span class="text-sm" style="color: var(--primary-foreground)">Belum ada buku di kategori ini.</span>
+                  <?php else: ?>
+                    <?php foreach ($kat['buku'] as $j => $b): ?>
+                      <?php $cover_b = trim((string) ($b['cover'] ?? '')); ?>
+                      <a
+                        href="detail.php?id=<?= (int) $b['id'] ?>"
+                        class="book <?= e($posisi_buku[$j % count($posisi_buku)]) ?>"
+                        aria-label="Lihat buku <?= e($b['judul']) ?>"
+                      >
+                        <?php if ($cover_b !== ''): ?>
+                          <img
+                            src="<?= e('../../' . ltrim($cover_b, '/')) ?>"
+                            alt="Sampul buku <?= e($b['judul']) ?>"
+                            loading="lazy"
+                          />
+                        <?php else: ?>
+                          <span
+                            class="flex h-full flex-col items-center justify-center gap-2 bg-[var(--secondary)] px-2 text-center text-[var(--secondary-foreground)]"
+                            aria-hidden="true"
+                          >
+                            <re-icon icon="book-open" class="size-6 shrink-0 stroke-1"></re-icon>
+                            <span class="text-xs font-medium"><?= e(mb_strtoupper(mb_substr((string) $b['judul'], 0, 18))) ?></span>
+                          </span>
+                        <?php endif; ?>
+                      </a>
+                    <?php endforeach; ?>
+                  <?php endif; ?>
                 </div>
 
-                <span class="category-card__icon" aria-hidden="true">✺</span>
-              </div>
-            </article>
+                <div class="mt-10 category-card__header">
+                  <div>
+                    <h3 class="category-card__title">
+                      <a href="katalog.php?kategori=<?= urlencode($nama_kat) ?>"><?= e($nama_kat) ?></a>
+                    </h3>
+                    <p class="category-card__description">
+                      <?= e($desk_kat !== '' ? $desk_kat : 'Kumpulan buku dari kategori ini.') ?>
+                    </p>
+                  </div>
+
+                  <span class="category-card__icon" aria-hidden="true"><?= e($ikon_kategori[$i % count($ikon_kategori)]) ?></span>
+                </div>
+              </article>
+            <?php endforeach; ?>
           </div>
+          <?php endif; ?>
         </div>
       </section>
 
@@ -327,8 +230,8 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
               Daftar Buku
             </h2>
             <p class="mt-3 leading-relaxed text-[var(--muted-foreground)]">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Temukan
-              bacaan menarik untuk menemani waktu luangmu.
+              Buku-buku terbaru dari koleksi Perpustakaan Desa, baik fisik
+              maupun digital. Temukan bacaan untuk menemani waktu luangmu.
             </p>
           </div>
           <div>
@@ -339,471 +242,105 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
           </div>
         </div>
 
+        <?php if ($buku_terbaru === []): ?>
+          <div
+            class="rounded-2xl border border-dashed border-border bg-[var(--card)] px-6 py-16 text-center"
+          >
+            <re-icon icon="book-open" class="mx-auto size-10 stroke-1 text-[var(--muted-foreground)]"></re-icon>
+            <p class="mt-4 font-medium text-[var(--foreground)]">Belum ada buku.</p>
+            <p class="mt-1 text-sm text-[var(--muted-foreground)]">
+              Koleksi buku akan tampil di sini setelah pengelola menambahkannya.
+            </p>
+          </div>
+        <?php else: ?>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- Book 1: Fantasy -->
-          <article
-            class="flex flex-col sm:flex-row items-stretch gap-4 rounded-2xl border border-border bg-[var(--card)] p-3 sm:p-4"
-          >
-            <div
-              class="w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-36"
+          <?php foreach ($buku_terbaru as $buku): ?>
+            <?php
+            $id        = (int) $buku['id'];
+            $judul     = (string) $buku['judul'];
+            $cover     = trim((string) ($buku['cover'] ?? ''));
+            $cover_src = $cover !== '' ? '../../' . ltrim($cover, '/') : '';
+            $tipe      = (string) $buku['tipe_akses'];
+            $tersedia  = (int) $buku['total_tersedia'];
+            $total     = (int) $buku['total_koleksi'];
+            $digital   = (bool) $buku['tersedia_digital'];
+            $deskripsi = trim((string) ($buku['deskripsi'] ?? ''));
+            ?>
+            <article
+              class="flex flex-col sm:flex-row items-stretch gap-4 rounded-2xl border border-border bg-[var(--card)] p-3 sm:p-4"
             >
-              <img
-                src="../../assets/books/1-book-fantasy.jpg"
-                alt="Sampul buku fantasi 1"
-                loading="lazy"
-                class="h-48 w-full object-cover sm:h-full sm:min-h-48"
-              />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full px-2.5 py-1 text-xs font-medium text-white"
-                  style="background: #49316b"
-                  >Fantasy</span
-                >
-                <span class="text-xs text-[var(--muted-foreground)]"
-                  ><span class="text-amber-500">★★★★★</span> 4.8</span
-                >
-              </div>
-              <h3
-                class="mt-3 text-base font-semibold tracking-tight text-[var(--foreground)] sm:text-lg"
+              <div
+                class="w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-36"
               >
-                Lorem Ipsum Dolor Sit Amet
-              </h3>
-              <p
-                class="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]"
-              >
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-                eiusmod tempor incididunt ut labore.
-              </p>
-              <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                — Penulis
-              </p>
-              <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-                <a
-                  href="detail.php"
-                  class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
-                  >Lihat Sekarang
-                  <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
-                ></a>
-                <button
-                  type="button"
-                  aria-label="Bagikan buku 1"
-                  title="Bagikan buku"
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <re-icon icon="share" class="size-4 stroke-2"></re-icon>
-                </button>
+                <?php if ($cover_src !== ''): ?>
+                  <img
+                    src="<?= e($cover_src) ?>"
+                    alt="Sampul buku <?= e($judul) ?>"
+                    loading="lazy"
+                    class="h-48 w-full object-cover sm:h-full sm:min-h-48"
+                  />
+                <?php else: ?>
+                  <div
+                    class="flex h-48 w-full flex-col items-center justify-center gap-2 bg-[var(--secondary)] text-[var(--secondary-foreground)] sm:h-full sm:min-h-48"
+                    aria-hidden="true"
+                  >
+                    <re-icon icon="book-open" class="size-8 stroke-1"></re-icon>
+                    <span class="px-2 text-center text-xs font-medium">
+                      <?= e(mb_strtoupper(mb_substr($judul, 0, 24))) ?>
+                    </span>
+                  </div>
+                <?php endif; ?>
               </div>
-            </div>
-          </article>
 
-          <!-- Book 2: Fantasy -->
-          <article
-            class="flex flex-col sm:flex-row items-stretch gap-4 rounded-2xl border border-border bg-[var(--card)] p-3 sm:p-4"
-          >
-            <div
-              class="w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-36"
-            >
-              <img
-                src="../../assets/books/2-book-fantasy.jpg"
-                alt="Sampul buku fantasi 2"
-                loading="lazy"
-                class="h-48 w-full object-cover sm:h-full sm:min-h-48"
-              />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full px-2.5 py-1 text-xs font-medium text-white"
-                  style="background: #49316b"
-                  >Fantasy</span
-                >
-                <span class="text-xs text-[var(--muted-foreground)]"
-                  ><span class="text-amber-500">★★★★★</span> 4.6</span
-                >
-              </div>
-              <h3
-                class="mt-3 text-base font-semibold tracking-tight text-[var(--foreground)] sm:text-lg"
-              >
-                Consectetur Adipiscing Elit
-              </h3>
-              <p
-                class="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]"
-              >
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-                eiusmod tempor incididunt ut labore.
-              </p>
-              <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                — Penulis
-              </p>
-              <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-                <a
-                  href="#detail-buku-2"
-                  class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
-                  >Lihat Sekarang
-                  <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
-                ></a>
-                <button
-                  type="button"
-                  aria-label="Bagikan buku 2"
-                  title="Bagikan buku"
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <re-icon icon="share" class="size-4 stroke-2"></re-icon>
-                </button>
-              </div>
-            </div>
-          </article>
+              <div class="flex min-w-0 flex-1 flex-col">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span
+                    class="rounded-full px-2.5 py-1 text-xs font-medium text-white"
+                    style="background: <?= e($warna_kategori((string) $buku['kategori'])) ?>"
+                    ><?= e($buku['kategori']) ?></span
+                  >
+                  <span
+                    class="rounded-full border border-border px-2.5 py-1 text-xs font-medium text-[var(--muted-foreground)]"
+                    ><?= e($label_akses[$tipe] ?? $tipe) ?></span
+                  >
+                </div>
 
-          <!-- Book 3: Fantasy -->
-          <article
-            class="flex flex-col sm:flex-row items-stretch gap-4 rounded-2xl border border-border bg-[var(--card)] p-3 sm:p-4"
-          >
-            <div
-              class="w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-36"
-            >
-              <img
-                src="../../assets/books/3-book-fantasy.jpg"
-                alt="Sampul buku fantasi 3"
-                loading="lazy"
-                class="h-48 w-full object-cover sm:h-full sm:min-h-48"
-              />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full px-2.5 py-1 text-xs font-medium text-white"
-                  style="background: #49316b"
-                  >Fantasy</span
+                <h3
+                  class="mt-3 text-base font-semibold tracking-tight text-[var(--foreground)] sm:text-lg"
                 >
-                <span class="text-xs text-[var(--muted-foreground)]"
-                  ><span class="text-amber-500">★★★★★</span> 4.9</span
+                  <?= e($judul) ?>
+                </h3>
+                <p
+                  class="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]"
                 >
-              </div>
-              <h3
-                class="mt-3 text-base font-semibold tracking-tight text-[var(--foreground)] sm:text-lg"
-              >
-                Sed Do Eiusmod Tempor
-              </h3>
-              <p
-                class="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]"
-              >
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-                eiusmod tempor incididunt ut labore.
-              </p>
-              <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                — Penulis
-              </p>
-              <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-                <a
-                  href="#detail-buku-3"
-                  class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
-                  >Lihat Sekarang
-                  <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
-                ></a>
-                <button
-                  type="button"
-                  aria-label="Bagikan buku 3"
-                  title="Bagikan buku"
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <re-icon icon="share" class="size-4 stroke-2"></re-icon>
-                </button>
-              </div>
-            </div>
-          </article>
+                  <?= $deskripsi !== '' ? e(mb_strimwidth($deskripsi, 0, 140, '…')) : 'Belum ada deskripsi untuk buku ini.' ?>
+                </p>
+                <p class="mt-2 text-xs text-[var(--muted-foreground)]">
+                  — <?= e($buku['penulis']) ?>
+                </p>
 
-          <!-- Book 4: Fantasy -->
-          <article
-            class="flex flex-col sm:flex-row items-stretch gap-4 rounded-2xl border border-border bg-[var(--card)] p-3 sm:p-4"
-          >
-            <div
-              class="w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-36"
-            >
-              <img
-                src="../../assets/books/4-book-fantasy.jpg"
-                alt="Sampul buku fantasi 4"
-                loading="lazy"
-                class="h-48 w-full object-cover sm:h-full sm:min-h-48"
-              />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full px-2.5 py-1 text-xs font-medium text-white"
-                  style="background: #49316b"
-                  >Fantasy</span
-                >
-                <span class="text-xs text-[var(--muted-foreground)]"
-                  ><span class="text-amber-500">★★★★★</span> 4.7</span
-                >
-              </div>
-              <h3
-                class="mt-3 text-base font-semibold tracking-tight text-[var(--foreground)] sm:text-lg"
-              >
-                Incididunt Ut Labore
-              </h3>
-              <p
-                class="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]"
-              >
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-                eiusmod tempor incididunt ut labore.
-              </p>
-              <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                — Penulis
-              </p>
-              <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-                <a
-                  href="#detail-buku-4"
-                  class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
-                  >Lihat Sekarang
-                  <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
-                ></a>
-                <button
-                  type="button"
-                  aria-label="Bagikan buku 4"
-                  title="Bagikan buku"
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <re-icon icon="share" class="size-4 stroke-2"></re-icon>
-                </button>
-              </div>
-            </div>
-          </article>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-xs text-[var(--muted-foreground)]">
+                  <?php if ($tipe !== 'digital'): ?>
+                    <span>Stok fisik: <strong class="font-semibold text-[var(--foreground)]"><?= $tersedia ?> / <?= $total ?></strong></span>
+                  <?php endif; ?>
+                  <?php if ($digital): ?>
+                    <span class="text-[var(--primary)]">Buku digital tersedia</span>
+                  <?php endif; ?>
+                </div>
 
-          <!-- Book 6: History -->
-          <article
-            class="flex flex-col sm:flex-row items-stretch gap-4 rounded-2xl border border-border bg-[var(--card)] p-3 sm:p-4"
-          >
-            <div
-              class="w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-36"
-            >
-              <img
-                src="../../assets/books/6-book-history.jpg"
-                alt="Sampul buku sejarah 6"
-                loading="lazy"
-                class="h-48 w-full object-cover sm:h-full sm:min-h-48"
-              />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full px-2.5 py-1 text-xs font-medium text-white"
-                  style="background: #754837"
-                  >History</span
-                >
-                <span class="text-xs text-[var(--muted-foreground)]"
-                  ><span class="text-amber-500">★★★★★</span> 4.8</span
-                >
+                <div class="mt-auto flex items-center justify-between gap-2 pt-4">
+                  <a
+                    href="detail.php?id=<?= $id ?>"
+                    class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
+                    >Lihat Sekarang
+                    <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
+                  ></a>
+                </div>
               </div>
-              <h3
-                class="mt-3 text-base font-semibold tracking-tight text-[var(--foreground)] sm:text-lg"
-              >
-                Duis Aute Irure Dolor
-              </h3>
-              <p
-                class="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]"
-              >
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-                eiusmod tempor incididunt ut labore.
-              </p>
-              <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                — Penulis
-              </p>
-              <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-                <a
-                  href="#detail-buku-6"
-                  class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
-                  >Lihat Sekarang
-                  <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
-                ></a>
-                <button
-                  type="button"
-                  aria-label="Bagikan buku 6"
-                  title="Bagikan buku"
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <re-icon icon="share" class="size-4 stroke-2"></re-icon>
-                </button>
-              </div>
-            </div>
-          </article>
-
-          <!-- Book 7: History -->
-          <article
-            class="flex flex-col sm:flex-row items-stretch gap-4 rounded-2xl border border-border bg-[var(--card)] p-3 sm:p-4"
-          >
-            <div
-              class="w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-36"
-            >
-              <img
-                src="../../assets/books/7-book-history.jpg"
-                alt="Sampul buku sejarah 7"
-                loading="lazy"
-                class="h-48 w-full object-cover sm:h-full sm:min-h-48"
-              />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full px-2.5 py-1 text-xs font-medium text-white"
-                  style="background: #754837"
-                  >History</span
-                >
-                <span class="text-xs text-[var(--muted-foreground)]"
-                  ><span class="text-amber-500">★★★★★</span> 4.6</span
-                >
-              </div>
-              <h3
-                class="mt-3 text-base font-semibold tracking-tight text-[var(--foreground)] sm:text-lg"
-              >
-                Excepteur Sint Occaecat
-              </h3>
-              <p
-                class="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]"
-              >
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-                eiusmod tempor incididunt ut labore.
-              </p>
-              <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                — Penulis
-              </p>
-              <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-                <a
-                  href="#detail-buku-7"
-                  class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
-                  >Lihat Sekarang
-                  <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
-                ></a>
-                <button
-                  type="button"
-                  aria-label="Bagikan buku 7"
-                  title="Bagikan buku"
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <re-icon icon="share" class="size-4 stroke-2"></re-icon>
-                </button>
-              </div>
-            </div>
-          </article>
-
-          <!-- Book 12: Knowledge -->
-          <article
-            class="flex flex-col sm:flex-row items-stretch gap-4 rounded-2xl border border-border bg-[var(--card)] p-3 sm:p-4"
-          >
-            <div
-              class="w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-36"
-            >
-              <img
-                src="../../assets/books/12-book-knowledge.jpg"
-                alt="Sampul buku pengetahuan 12"
-                loading="lazy"
-                class="h-48 w-full object-cover sm:h-full sm:min-h-48"
-              />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full px-2.5 py-1 text-xs font-medium text-white"
-                  style="background: #326653"
-                  >Knowledge</span
-                >
-                <span class="text-xs text-[var(--muted-foreground)]"
-                  ><span class="text-amber-500">★★★★★</span> 4.7</span
-                >
-              </div>
-              <h3
-                class="mt-3 text-base font-semibold tracking-tight text-[var(--foreground)] sm:text-lg"
-              >
-                Lorem Ipsum Consectetur
-              </h3>
-              <p
-                class="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]"
-              >
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-                eiusmod tempor incididunt ut labore.
-              </p>
-              <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                — Penulis
-              </p>
-              <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-                <a
-                  href="#detail-buku-12"
-                  class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
-                  >Lihat Sekarang
-                  <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
-                ></a>
-                <button
-                  type="button"
-                  aria-label="Bagikan buku 12"
-                  title="Bagikan buku"
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <re-icon icon="share" class="size-4 stroke-2"></re-icon>
-                </button>
-              </div>
-            </div>
-          </article>
-
-          <!-- Book 13: Knowledge -->
-          <article
-            class="flex flex-col sm:flex-row items-stretch gap-4 rounded-2xl border border-border bg-[var(--card)] p-3 sm:p-4"
-          >
-            <div
-              class="w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-36"
-            >
-              <img
-                src="../../assets/books/13-book-knowledge.jpg"
-                alt="Sampul buku pengetahuan 13"
-                loading="lazy"
-                class="h-48 w-full object-cover sm:h-full sm:min-h-48"
-              />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full px-2.5 py-1 text-xs font-medium text-white"
-                  style="background: #326653"
-                  >Knowledge</span
-                >
-                <span class="text-xs text-[var(--muted-foreground)]"
-                  ><span class="text-amber-500">★★★★★</span> 4.9</span
-                >
-              </div>
-              <h3
-                class="mt-3 text-base font-semibold tracking-tight text-[var(--foreground)] sm:text-lg"
-              >
-                Dolor Sit Amet Adipiscing
-              </h3>
-              <p
-                class="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]"
-              >
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-                eiusmod tempor incididunt ut labore.
-              </p>
-              <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                — Penulis
-              </p>
-              <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-                <a
-                  href="#detail-buku-13"
-                  class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
-                  >Lihat Sekarang
-                  <re-icon icon="angle-right" class="size-5 stroke-2"></re-icon
-                ></a>
-                <button
-                  type="button"
-                  aria-label="Bagikan buku 13"
-                  title="Bagikan buku"
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <re-icon icon="share" class="size-4 stroke-2"></re-icon>
-                </button>
-              </div>
-            </div>
-          </article>
+            </article>
+          <?php endforeach; ?>
         </div>
+        <?php endif; ?>
       </section>
 
       <!-- information -->
