@@ -55,6 +55,7 @@ $footer_dir    = $footer_di_app ? '../public/' : '';
           <li>
             <a
               href="#layanan"
+              data-coming-soon="Akan datang"
               class="hover:text-[var(--foreground)] transition-colors"
             >
               Layanan
@@ -63,6 +64,7 @@ $footer_dir    = $footer_di_app ? '../public/' : '';
           <li>
             <a
               href="#tentang"
+              data-coming-soon="Akan datang"
               class="hover:text-[var(--foreground)] transition-colors"
             >
               Tentang
@@ -78,6 +80,7 @@ $footer_dir    = $footer_di_app ? '../public/' : '';
           <li>
             <a
               href="privacy-policy.html"
+              data-coming-soon="Akan datang"
               class="hover:text-[var(--foreground)] transition-colors"
             >
               Kebijakan Privasi
@@ -86,6 +89,7 @@ $footer_dir    = $footer_di_app ? '../public/' : '';
           <li>
             <a
               href="terms-of-service.html"
+              data-coming-soon="Akan datang"
               class="hover:text-[var(--foreground)] transition-colors"
             >
               Syarat dan Ketentuan
@@ -94,6 +98,7 @@ $footer_dir    = $footer_di_app ? '../public/' : '';
           <li>
             <a
               href="help.html"
+              data-coming-soon="Akan datang"
               class="hover:text-[var(--foreground)] transition-colors"
             >
               Bantuan
@@ -102,6 +107,7 @@ $footer_dir    = $footer_di_app ? '../public/' : '';
           <li>
             <a
               href="contact.html"
+              data-coming-soon="Akan datang"
               class="hover:text-[var(--foreground)] transition-colors"
             >
               Hubungi Kami
@@ -121,7 +127,7 @@ $footer_dir    = $footer_di_app ? '../public/' : '';
             layanan perpustakaan DesaBaca.
           </p>
 
-          <form class="pt-4" action="#" method="get">
+          <form class="pt-4" action="#" method="get" data-coming-soon="Belum Tersedia">
             <label for="newsletter-email" class="sr-only">Alamat email</label>
 
             <div class="flex flex-col sm:flex-row xl:flex-col 2xl:flex-row gap-2">

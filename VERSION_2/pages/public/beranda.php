@@ -420,7 +420,7 @@ $cta_href = current_user() !== null ? 'beranda.php' : '../auth/login.php';
                   dan tata tertib perpustakaan.
                 </p>
 
-                <a class="library-link" href="/informasi-perpustakaan">
+                <a class="library-link" href="/informasi-perpustakaan" data-coming-soon="Akan datang">
                   Pelajari selengkapnya
                   <re-icon
                     icon="arrow-right-up"

@@ -49,7 +49,7 @@ $active_loans = [
         'tone' => 'warning',
         'return_status' => 'dipinjam',
         'book_mark' => 'IT',
-        'detail_url' => '../pages/detail_produk.html',
+        'detail_url' => '#',
     ],
     [
         'loan_code' => 'PJM-2026-084',
@@ -64,7 +64,7 @@ $active_loans = [
         'tone' => 'safe',
         'return_status' => 'dipinjam',
         'book_mark' => 'AG',
-        'detail_url' => '../pages/detail_produk.html',
+        'detail_url' => '#',
     ],
 ];
 
@@ -125,7 +125,7 @@ $digital_books = [
         'category' => 'Teknologi',
         'format' => 'PDF • 184 hlm',
         'progress' => 40,
-        'read_url' => '../pages/detail_produk.html',
+        'read_url' => '#',
         'download_name' => '',
     ],
     [
@@ -134,7 +134,7 @@ $digital_books = [
         'category' => 'Pengembangan Diri',
         'format' => 'E-Book • 142 hlm',
         'progress' => 20,
-        'read_url' => '../pages/detail_produk.html',
+        'read_url' => '#',
         'download_name' => '',
     ],
 ];
@@ -202,27 +202,6 @@ $flash_type = 'success';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = trim((string) ($_POST['action'] ?? ''));
-
-    // FR-10: Warga mengajukan pengembalian buku fisik
-    if ($action === 'ajukan_pengembalian') {
-        $loan_code = trim((string) ($_POST['loan_code'] ?? ''));
-        $found = false;
-
-        foreach ($active_loans as &$loan) {
-            if ($loan['loan_code'] === $loan_code) {
-                $loan['return_status'] = 'diajukan';
-                $found = true;
-                $flash_message = 'Pengajuan pengembalian untuk "' . $loan['title'] . '" (' . $loan_code . ') berhasil dicatat. Silakan serahkan buku fisik ke meja layanan Balai Desa Sukamaju untuk konfirmasi pengelola.';
-                break;
-            }
-        }
-        unset($loan);
-
-        if (!$found) {
-            $flash_type = 'error';
-            $flash_message = 'Data peminjaman tidak ditemukan.';
-        }
-    }
 
     // Kalkulator Target Membaca ringkas (Week 10)
     if ($action === 'hitung_target') {
@@ -311,7 +290,7 @@ function requestStatusBadgeClass(string $status_key): string
         href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap"
         rel="stylesheet"
     />
-    <link rel="stylesheet" href="../styles/global.css" />
+    <link rel="stylesheet" href="../../styles/global.css" />
     <script src="https://cdn.tailwindcss.com"></script>
 
     <style>
@@ -497,7 +476,7 @@ function requestStatusBadgeClass(string $status_key): string
     <!-- Header Navigation -->
     <header class="sticky top-0 z-40 border-b border-[#e2e8f0] bg-white">
         <div class="dash-shell relative flex min-h-20 items-center justify-between gap-5">
-            <a class="flex min-w-max items-center gap-2.5 text-base font-bold tracking-wide text-[#1f2937] no-underline" href="../pages/beranda.html">
+            <a class="flex min-w-max items-center gap-2.5 text-base font-bold tracking-wide text-[#1f2937] no-underline" data-coming-soon="Belum Tersedia" href="../pages/beranda.html">
                 <span class="grid h-9 w-8 place-items-center bg-[#315f8c] text-base text-white [clip-path:polygon(50%_0,100%_19%,100%_81%,50%_100%,0_81%,0_19%)]">♧</span>
                 <span>
                     PERPUSTAKAAN
@@ -506,9 +485,9 @@ function requestStatusBadgeClass(string $status_key): string
             </a>
 
             <nav aria-label="Navigasi utama" class="hidden h-20 items-center gap-4 overflow-x-auto whitespace-nowrap text-xs font-semibold tracking-tight text-[#4b5563] lg:flex lg:gap-6">
-                <a class="flex h-full shrink-0 items-center text-[#4b5563] transition-colors hover:text-[#315f8c]" href="../pages/beranda.html">BERANDA</a>
-                <a class="flex h-full shrink-0 items-center text-[#4b5563] transition-colors hover:text-[#315f8c]" href="../pages/produk.html">KATALOG BUKU</a>
-                <a class="flex h-full shrink-0 items-center text-[#4b5563] transition-colors hover:text-[#315f8c]" href="../pages/form_peminjaman.html">PINJAM BUKU</a>
+                <a class="flex h-full shrink-0 items-center text-[#4b5563] transition-colors hover:text-[#315f8c]" data-coming-soon="Belum Tersedia" href="../pages/beranda.html">BERANDA</a>
+                <a class="flex h-full shrink-0 items-center text-[#4b5563] transition-colors hover:text-[#315f8c]" data-coming-soon="Belum Tersedia" href="../pages/produk.html">KATALOG BUKU</a>
+                <a class="flex h-full shrink-0 items-center text-[#4b5563] transition-colors hover:text-[#315f8c]" data-coming-soon="Belum Tersedia" href="../pages/form_peminjaman.html">PINJAM BUKU</a>
                 <a class="relative flex h-full shrink-0 items-center text-[#315f8c] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[3px] after:rounded-t-[3px] after:bg-[#315f8c]" href="dashboard.php" aria-current="page">DASHBOARD</a>
             </nav>
 
@@ -542,9 +521,9 @@ function requestStatusBadgeClass(string $status_key): string
                         <p class="text-xs font-bold text-[#20344d]"><?= e($user['name']) ?></p>
                         <p class="text-[10px] font-normal text-[#6b7280]"><?= e($user['member_number']) ?> · <?= e($user['membership']) ?></p>
                     </div>
-                    <a class="block rounded px-3 py-2.5 transition-colors hover:bg-[#f1f5f9] hover:text-[#315f8c]" href="../pages/beranda.html">BERANDA</a>
-                    <a class="block rounded px-3 py-2.5 transition-colors hover:bg-[#f1f5f9] hover:text-[#315f8c]" href="../pages/produk.html">KATALOG BUKU</a>
-                    <a class="block rounded px-3 py-2.5 transition-colors hover:bg-[#f1f5f9] hover:text-[#315f8c]" href="../pages/form_peminjaman.html">PINJAM BUKU</a>
+                    <a class="block rounded px-3 py-2.5 transition-colors hover:bg-[#f1f5f9] hover:text-[#315f8c]" data-coming-soon="Belum Tersedia" href="../pages/beranda.html">BERANDA</a>
+                    <a class="block rounded px-3 py-2.5 transition-colors hover:bg-[#f1f5f9] hover:text-[#315f8c]" data-coming-soon="Belum Tersedia" href="../pages/produk.html">KATALOG BUKU</a>
+                    <a class="block rounded px-3 py-2.5 transition-colors hover:bg-[#f1f5f9] hover:text-[#315f8c]" data-coming-soon="Belum Tersedia" href="../pages/form_peminjaman.html">PINJAM BUKU</a>
                     <a class="block rounded bg-[#eff6ff] px-3 py-2.5 text-[#315f8c]" href="dashboard.php" aria-current="page">DASHBOARD</a>
                     <a class="mt-1 block rounded border-t border-[#f1f5f9] px-3 py-2.5 text-[#991b1b] hover:bg-[#fef2f2]" href="../auth/logout.php">KELUAR</a>
                 </nav>
@@ -556,7 +535,7 @@ function requestStatusBadgeClass(string $status_key): string
     <main class="dash-shell flex-1 py-7 pb-14">
         <!-- Breadcrumb -->
         <nav aria-label="Breadcrumb" class="mb-5 flex items-center gap-2 text-xs text-[#6b7280]">
-            <a class="hover:text-[#315f8c] hover:underline" href="../pages/beranda.html">Beranda</a>
+            <a class="hover:text-[#315f8c] hover:underline" data-coming-soon="Belum Tersedia" href="../pages/beranda.html">Beranda</a>
             <span>/</span>
             <span class="font-semibold text-[#1f2937]">Dashboard Anggota</span>
         </nav>
@@ -591,13 +570,13 @@ function requestStatusBadgeClass(string $status_key): string
                     </p>
                     <div class="mt-5 flex flex-wrap gap-3">
                         <a
-                            href="../pages/produk.html"
+                            data-coming-soon="Belum Tersedia" href="../pages/produk.html"
                             class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-bold text-[#20344d] shadow-sm transition hover:bg-[#eff6ff]"
                         >
                             Jelajahi Katalog Buku <span>→</span>
                         </a>
                         <a
-                            href="../pages/form_peminjaman.html"
+                            data-coming-soon="Belum Tersedia" href="../pages/form_peminjaman.html"
                             class="inline-flex items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
                         >
                             Cek Kelayakan &amp; Pinjam Buku
@@ -695,14 +674,14 @@ function requestStatusBadgeClass(string $status_key): string
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1.65fr_1fr] lg:items-start">
             <!-- Left Main Column -->
             <div class="space-y-6">
-                <!-- Active Physical Loans (FR-10: Mengajukan Pengembalian) -->
+                <!-- Active Physical Loans (Demo statis: Mengajukan Pengembalian) -->
                 <section aria-labelledby="heading-pinjaman-aktif" class="dash-card p-5 sm:p-6">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#f1f5f9] pb-4">
                         <div>
                             <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#315f8c]">PEMINJAMAN BERJALAN</p>
                             <h2 id="heading-pinjaman-aktif" class="text-lg font-bold text-[#20344d]">Buku Fisik yang Sedang Dipinjam</h2>
                         </div>
-                        <a href="../pages/produk.html" class="text-xs font-semibold text-[#315f8c] hover:underline">
+                        <a data-coming-soon="Belum Tersedia" href="../pages/produk.html" class="text-xs font-semibold text-[#315f8c] hover:underline">
                             Tambah Pinjaman →
                         </a>
                     </div>
@@ -726,7 +705,7 @@ function requestStatusBadgeClass(string $status_key): string
                                                 <span class="text-[11px] text-[#6b7280]"><?= e($loan['loan_code']) ?> · <?= e($loan['rack']) ?></span>
                                             </div>
                                             <h3 class="text-sm font-bold text-[#20344d]">
-                                                <a class="hover:text-[#315f8c] hover:underline" href="<?= e($loan['detail_url']) ?>">
+                                                <a class="hover:text-[#315f8c] hover:underline" data-coming-soon="Belum Tersedia" href="<?= e($loan['detail_url']) ?>">
                                                     <?= e($loan['title']) ?>
                                                 </a>
                                             </h3>
@@ -749,7 +728,7 @@ function requestStatusBadgeClass(string $status_key): string
                                             </span>
                                             <span class="text-[11px] text-[#6b7280]">Serahkan di Balai Desa</span>
                                         <?php else: ?>
-                                            <form method="POST" action="dashboard.php">
+                                            <form method="POST" action="dashboard.php" data-coming-soon="Belum Tersedia">
                                                 <input type="hidden" name="action" value="ajukan_pengembalian" />
                                                 <input type="hidden" name="loan_code" value="<?= e($loan['loan_code']) ?>" />
                                                 <button
@@ -759,7 +738,7 @@ function requestStatusBadgeClass(string $status_key): string
                                                     Ajukan Pengembalian
                                                 </button>
                                             </form>
-                                            <a href="<?= e($loan['detail_url']) ?>" class="text-[11px] font-semibold text-[#315f8c] hover:underline">
+                                            <a data-coming-soon="Belum Tersedia" href="<?= e($loan['detail_url']) ?>" class="text-[11px] font-semibold text-[#315f8c] hover:underline">
                                                 Lihat Detail Buku
                                             </a>
                                         <?php endif; ?>
@@ -848,7 +827,7 @@ function requestStatusBadgeClass(string $status_key): string
                             <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#315f8c]">AKSES DIGITAL LANGSUNG</p>
                             <h2 id="heading-koleksi-digital" class="text-lg font-bold text-[#20344d]">Rak Buku Digital Saya</h2>
                         </div>
-                        <a href="../pages/produk.html" class="text-xs font-semibold text-[#315f8c] hover:underline">
+                        <a data-coming-soon="Belum Tersedia" href="../pages/produk.html" class="text-xs font-semibold text-[#315f8c] hover:underline">
                             Cari E-Book Lain →
                         </a>
                     </div>
@@ -878,7 +857,7 @@ function requestStatusBadgeClass(string $status_key): string
 
                                 <div class="mt-4 flex items-center gap-2 border-t border-[#f1f5f9] pt-3">
                                     <a
-                                        href="<?= e($book['read_url']) ?>"
+                                        data-coming-soon="Belum Tersedia" href="<?= e($book['read_url']) ?>"
                                         <?= strpos($book['read_url'], 'http') === 0 ? 'target="_blank" rel="noopener"' : '' ?>
                                         class="flex-1 rounded-md bg-[#315f8c] px-2.5 py-2 text-center text-[11px] font-semibold text-white transition hover:bg-[#264e75]"
                                     >
@@ -886,7 +865,7 @@ function requestStatusBadgeClass(string $status_key): string
                                     </a>
                                     <?php if ($book['download_name'] !== ''): ?>
                                         <a
-                                            href="<?= e($book['read_url']) ?>"
+                                            data-coming-soon="Belum Tersedia" href="<?= e($book['read_url']) ?>"
                                             download="<?= e($book['download_name']) ?>"
                                             class="rounded-md border border-[#cbd5e1] bg-white px-2.5 py-2 text-[11px] font-semibold text-[#20344d] transition hover:border-[#315f8c] hover:text-[#315f8c]"
                                             title="Unduh file PDF"
@@ -895,7 +874,7 @@ function requestStatusBadgeClass(string $status_key): string
                                         </a>
                                     <?php else: ?>
                                         <a
-                                            href="../pages/detail_produk.html"
+                                            data-coming-soon="Belum Tersedia" href="../pages/detail_produk.html"
                                             class="rounded-md border border-[#cbd5e1] bg-white px-2.5 py-2 text-[11px] font-semibold text-[#20344d] transition hover:border-[#315f8c] hover:text-[#315f8c]"
                                         >
                                             Detail
@@ -934,7 +913,7 @@ function requestStatusBadgeClass(string $status_key): string
                         <button
                             type="button"
                             id="btnQuickEligibility"
-                            data-endpoint="../web-php/cek-kelayakan-peminjaman.php"
+                            data-endpoint="../../temp/web-php/cek-kelayakan-peminjaman.php"
                             data-nama="<?= e($user['name']) ?>"
                             data-status="<?= e($user['membership']) ?>"
                             data-jumlah="<?= e($active_loan_count) ?>"
@@ -943,7 +922,7 @@ function requestStatusBadgeClass(string $status_key): string
                             Verifikasi Kelayakan Sekarang
                         </button>
                         <a
-                            href="../pages/form_peminjaman.html"
+                            data-coming-soon="Belum Tersedia" href="../pages/form_peminjaman.html"
                             class="w-full rounded-lg border border-[#cbd5e1] bg-white px-4 py-2 text-center text-xs font-semibold text-[#20344d] transition hover:border-[#315f8c] hover:text-[#315f8c]"
                         >
                             Buka Form Cek Kelayakan →
@@ -1025,12 +1004,12 @@ function requestStatusBadgeClass(string $status_key): string
                             <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#315f8c]">PILIHAN UNTUK ANDA</p>
                             <h2 id="heading-rekomendasi" class="text-base font-bold text-[#20344d]">Rekomendasi Koleksi</h2>
                         </div>
-                        <a href="../pages/produk.html" class="text-[11px] font-semibold text-[#315f8c] hover:underline">Semua</a>
+                        <a data-coming-soon="Belum Tersedia" href="../pages/produk.html" class="text-[11px] font-semibold text-[#315f8c] hover:underline">Semua</a>
                     </div>
                     <ul class="divide-y divide-[#f1f5f9]">
                         <?php foreach ($recommendations as $rec): ?>
                             <li class="py-3 first:pt-1 last:pb-0">
-                                <a href="../pages/detail_produk.html" class="group flex items-start gap-3">
+                                <a data-coming-soon="Belum Tersedia" href="../pages/detail_produk.html" class="group flex items-start gap-3">
                                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#eff6ff] text-[10px] font-bold text-[#315f8c]">
                                         <?= e($rec['tag']) ?>
                                     </span>
@@ -1073,7 +1052,7 @@ function requestStatusBadgeClass(string $status_key): string
     <footer id="kontak" class="bg-[#20344d] text-[#dbeafe]">
         <div class="mx-auto grid w-full max-w-7xl grid-cols-[1.3fr_2fr_1.15fr] gap-9 px-6 py-12 pb-8 max-[768px]:grid-cols-1 max-[768px]:gap-7">
             <div>
-                <a class="flex min-w-max items-center gap-2.5 text-base font-bold tracking-wide text-white" href="../pages/beranda.html">
+                <a class="flex min-w-max items-center gap-2.5 text-base font-bold tracking-wide text-white" data-coming-soon="Belum Tersedia" href="../pages/beranda.html">
                     <span class="grid h-9 w-8 place-items-center bg-[#315f8c] text-base text-white [clip-path:polygon(50%_0,100%_19%,100%_81%,50%_100%,0_81%,0_19%)]">♧</span>
                     <span>
                         PERPUSTAKAAN
@@ -1093,23 +1072,23 @@ function requestStatusBadgeClass(string $status_key): string
             <div class="grid grid-cols-3 gap-5 max-[768px]:grid-cols-2">
                 <div>
                     <h3 class="mb-3 text-xs font-normal tracking-wide text-white">JELAJAHI</h3>
-                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="../pages/beranda.html">Beranda</a>
-                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="../pages/produk.html">Katalog Buku</a>
-                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="../pages/form_peminjaman.html">Form Pinjam</a>
+                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" data-coming-soon="Belum Tersedia" href="../pages/beranda.html">Beranda</a>
+                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" data-coming-soon="Belum Tersedia" href="../pages/produk.html">Katalog Buku</a>
+                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" data-coming-soon="Belum Tersedia" href="../pages/form_peminjaman.html">Form Pinjam</a>
                     <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="dashboard.php">Dashboard Saya</a>
                 </div>
 
                 <div>
                     <h3 class="mb-3 text-xs font-normal tracking-wide text-white">INFORMASI</h3>
-                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="../pages/beranda.html#tentang">Tentang Kami</a>
-                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="../pages/beranda.html#tentang">Jam Buka</a>
+                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" data-coming-soon="Belum Tersedia" href="../pages/beranda.html#tentang">Tentang Kami</a>
+                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" data-coming-soon="Belum Tersedia" href="../pages/beranda.html#tentang">Jam Buka</a>
                     <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="#kontak">Kontak</a>
                 </div>
 
                 <div>
                     <h3 class="mb-3 text-xs font-normal tracking-wide text-white">ALAMAT</h3>
-                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="../pages/beranda.html#tentang">Balai Desa Sukamaju</a>
-                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="../pages/beranda.html#tentang">Kab. Bandung</a>
+                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" data-coming-soon="Belum Tersedia" href="../pages/beranda.html#tentang">Balai Desa Sukamaju</a>
+                    <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" data-coming-soon="Belum Tersedia" href="../pages/beranda.html#tentang">Kab. Bandung</a>
                     <a class="my-2 block text-xs text-[#bfdbfe] transition-colors hover:text-white" href="tel:+62221234567">(022) 123-4567</a>
                 </div>
             </div>
@@ -1121,7 +1100,7 @@ function requestStatusBadgeClass(string $status_key): string
                 </p>
                 <form
                     class="flex overflow-hidden rounded-md border border-[#3d5da8] bg-white/5"
-                    onsubmit="event.preventDefault(); alert('Terima kasih telah mendaftar!');"
+                    data-coming-soon="Belum Tersedia"
                 >
                     <input
                         aria-label="Email buletin"
@@ -1187,5 +1166,6 @@ function requestStatusBadgeClass(string $status_key): string
             });
         });
     </script>
+    <script src="../../js/coming-soon.js"></script>
 </body>
 </html>

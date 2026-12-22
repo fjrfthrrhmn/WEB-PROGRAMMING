@@ -21,7 +21,7 @@
   $("#tabs").innerHTML = d.nav
     .map(
       (n) =>
-        `<a href="${n.href}" class="d-tab" ${n.active ? 'aria-current="page"' : ""}>${n.label}</a>`,
+        `<a href="${n.href}" class="d-tab" ${n.active ? 'aria-current="page"' : ""}${n.comingSoon ? ` data-coming-soon="${esc(n.comingSoon)}"` : ""}>${n.label}</a>`,
     )
     .join("");
 
@@ -123,7 +123,7 @@
       .map((a) => {
         const cls = `d-act ${a.tone ? "d-act--" + a.tone : ""}`;
         if (!a.action) {
-          return `<button type="button" class="${cls}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`;
+          return `<button type="button" class="${cls}" data-coming-soon="${esc(a.comingSoon || "Belum Tersedia")}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`;
         }
         return `<button type="button" class="${cls}" data-action="${esc(a.action)}" data-id="${esc(String(r.id ?? ""))}" data-name="${esc(r.name)}" data-email="${esc(r.sub || "")}" data-role="${esc(r.role || "")}" data-status="${esc(r.status_raw || r.status || "")}" data-confirm="${esc(a.confirm || "")}" data-label="${esc(a.label)}" data-icon="${esc(a.icon || "trash")}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`;
       })

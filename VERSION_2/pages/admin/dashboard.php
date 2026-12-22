@@ -105,7 +105,7 @@ $data = admin_dashboard($pdo, $_GET, $_POST);
   <div class="mx-auto max-w-7xl space-y-5 p-3 sm:p-5">
     <!-- Navigation -->
     <header class="d-nav">
-      <a href="beranda.html" class="flex shrink-0 items-center gap-2">
+      <a href="../public/beranda.php" class="flex shrink-0 items-center gap-2">
         <img src="../../assets/logo.png" alt="Logo DesaBaca" class="h-10 w-auto" />
         <span class="text-xl font-semibold">DesaBaca.</span>
       </a>
@@ -114,11 +114,11 @@ $data = admin_dashboard($pdo, $_GET, $_POST);
 
       <div class="flex items-center gap-3">
         <div class="d-iconpill">
-          <button type="button" class="d-ibtn" aria-label="Notifikasi">
+          <button type="button" class="d-ibtn" aria-label="Notifikasi" data-coming-soon="Belum Tersedia">
             <re-icon icon="bell" class="size-5 stroke-2"></re-icon>
             <span class="d-dot"></span>
           </button>
-          <button type="button" class="d-ibtn" aria-label="Pengaturan">
+          <button type="button" class="d-ibtn" aria-label="Pengaturan" data-coming-soon="Belum Tersedia">
             <re-icon icon="settings" class="size-5 stroke-2"></re-icon>
           </button>
           <button type="button" class="d-ibtn text-rose-600" id="logout-btn" aria-label="Logout" aria-haspopup="dialog" aria-controls="logout-modal">
@@ -143,7 +143,7 @@ $data = admin_dashboard($pdo, $_GET, $_POST);
           <p id="sub" class="muted mt-1 text-sm"></p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <button onclick="alert('Belum Tersedia');" type="button" class="d-btn">
+          <button data-coming-soon="Belum Tersedia" type="button" class="d-btn">
             <span class="d-btn__ic"><re-icon icon="export" class="size-5 stroke-2"></re-icon></span>
             Ekspor
           </button>
@@ -159,7 +159,7 @@ $data = admin_dashboard($pdo, $_GET, $_POST);
           <div class="flex items-center justify-between gap-3">
             <h2 id="ctitle" class="d-card__title"></h2>
             <span class="d-select d-select--sm">
-              <select aria-label="Periode grafik">
+              <select aria-label="Periode grafik" data-coming-soon="Belum Tersedia">
                 <option id="cperiod"></option>
               </select>
               <re-icon icon="chevron-down" class="size-4 stroke-2"></re-icon>
@@ -193,7 +193,7 @@ $data = admin_dashboard($pdo, $_GET, $_POST);
     window.DASHBOARD_DATA.chart = overview.chart;
     window.DASHBOARD_DATA.gauge = overview.gauge;
 
-    // FR-22, FR-27, FR-30: ganti baris tabel statis dengan data dari database.
+    // FR-21, FR-26, FR-29: ganti baris tabel statis dengan data dari database.
     const setRows = (id, rows) => {
       const table = window.DASHBOARD_DATA.tables.find((t) => t.id === id);
       if (table) table.rows = rows;
@@ -201,7 +201,7 @@ $data = admin_dashboard($pdo, $_GET, $_POST);
     setRows("pengguna", <?= json_encode($data['user_rows'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
     setRows("buku", <?= json_encode($data['book_rows'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
     setRows("peminjaman", <?= json_encode($data['loan_rows'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
-    // FR-26 / FR-29: isi nilai awal input pencarian dari URL.
+    // FR-25 / FR-28: isi nilai awal input pencarian dari URL.
     const setQuery = (id, q) => { const t = window.DASHBOARD_DATA.tables.find((x) => x.id === id); if (t) t._q = q; };
     setQuery("pengguna", <?= json_encode($data['q_pengguna'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
     setQuery("buku", <?= json_encode($data['q_buku'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
@@ -298,6 +298,7 @@ $data = admin_dashboard($pdo, $_GET, $_POST);
   </div>
 
   <script src="../../js/dashboard.js?v=3"></script>
+  <script src="../../js/coming-soon.js"></script>
   <script src="https://unpkg.com/reicon/cdn/reicon.js"></script>
 
   <script>

@@ -8,10 +8,10 @@ declare(strict_types=1);
  *   e($value)                     escape HTML
  *   current_user()                user yang sedang login (atau null)
  *   dashboard_for($role)          path dashboard sesuai role
- *   require_guest()               FR-01/11/20 - halaman login (tamu saja)
- *   require_role([...])           FR-01/11/20 - proteksi dashboard
- *   login($pdo, $email, $password) FR-01/11/20 - login semua role
- *   logout()                      FR-02/12/21 - logout semua role
+ *   require_guest()               FR-01/10/19 - halaman login (tamu saja)
+ *   require_role([...])           FR-01/10/19 - proteksi dashboard
+ *   login($pdo, $email, $password) FR-01/10/19 - login semua role
+ *   logout()                      FR-02/11/20 - logout semua role
  */
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -56,7 +56,7 @@ function dashboard_for(string $role): string
 }
 
 /**
- * FR-01 / FR-11 / FR-20: halaman login.
+ * FR-01 / FR-10 / FR-19: halaman login.
  * Hanya untuk tamu; jika sudah login, langsung arahkan ke dashboard sesuai role.
  */
 function require_guest(): void
@@ -70,7 +70,7 @@ function require_guest(): void
 }
 
 /**
- * FR-01 / FR-11 / FR-20: proteksi halaman dashboard.
+ * FR-01 / FR-10 / FR-19: proteksi halaman dashboard.
  * Wajib login (dan opsional role tertentu). Redirect bila tidak berhak.
  *
  * @param string[] $roles Role yang diizinkan; kosong = semua role login.
@@ -94,7 +94,7 @@ function require_role(array $roles = []): array
 }
 
 /**
- * FR-01 (Warga) / FR-11 (Pengelola) / FR-20 (Admin): login semua role.
+ * FR-01 (Warga) / FR-10 (Pengelola) / FR-19 (Admin): login semua role.
  * Verifikasi email & kata sandi, lalu simpan identitas ke session.
  *
  * @return string|null Pesan error jika gagal, atau null jika berhasil.
@@ -140,7 +140,7 @@ function login(PDO $pdo, string $email, string $password): ?string
 }
 
 /**
- * FR-02 (Warga) / FR-12 (Pengelola) / FR-21 (Admin): logout semua role.
+ * FR-02 (Warga) / FR-11 (Pengelola) / FR-20 (Admin): logout semua role.
  * Hapus data user dari session lalu hancurkan session di server.
  */
 function logout(): void

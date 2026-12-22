@@ -6,20 +6,23 @@ window.DASHBOARD_DATA = {
   nav: [
     {
       label: "Dashboard",
-      href: "dashboard.html",
+      href: "dashboard.php",
       active: true,
     },
     {
       label: "Pengguna",
-      href: "pengguna.html",
+      href: "#",
+      comingSoon: "Akan datang",
     },
     {
       label: "Buku",
-      href: "buku.html",
+      href: "#",
+      comingSoon: "Akan datang",
     },
     {
       label: "Konten & Informasi",
-      href: "informasi.html",
+      href: "#",
+      comingSoon: "Akan datang",
     },
     {
       type: "section",
@@ -245,7 +248,7 @@ window.DASHBOARD_DATA = {
         "Status",
         "Aksi",
       ],
-      actions: { default: [{ label: "Detail", icon: "eye" }] },
+      actions: { default: [{ label: "Detail", icon: "eye", comingSoon: "Belum Tersedia" }] },
       rows: [
         {
           name: "Laskar Pelangi",

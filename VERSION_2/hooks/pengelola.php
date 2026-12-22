@@ -5,13 +5,13 @@ declare(strict_types=1);
  * Logika data & aksi Dashboard Pengelola — kumpulan function PHP + PDO.
  *
  * Mencakup:
- *   FR-13 : Melihat daftar buku          -> pengelola_books()
- *   FR-14 : Menambahkan buku             -> pengelola_create_book()
- *   FR-15 : Mengubah buku                -> pengelola_update_book()
- *   FR-16 : Menghapus buku               -> pengelola_delete_book()
- *   FR-17 : Melihat daftar peminjaman    -> pengelola_loans()
- *   FR-18 : Proses pengajuan (setujui/tolak/serahkan/batalkan) -> pengelola_process_loan()
- *   FR-19 : Proses pengembalian buku     -> pengelola_process_return()
+ *   FR-12 : Melihat daftar buku          -> pengelola_books()
+ *   FR-13 : Menambahkan buku             -> pengelola_create_book()
+ *   FR-14 : Mengubah buku                -> pengelola_update_book()
+ *   FR-15 : Menghapus buku               -> pengelola_delete_book()
+ *   FR-16 : Melihat daftar peminjaman    -> pengelola_loans()
+ *   FR-17 : Proses pengajuan (setujui/tolak/serahkan/batalkan) -> pengelola_process_loan()
+ *   FR-18 : Proses pengembalian buku     -> pengelola_process_return()
  *   + Pencarian, ringkasan KPI, pengaturan sistem, CSRF, dan flash message.
  */
 
@@ -158,7 +158,7 @@ function pengelola_stats(PDO $pdo, int $perpustakaanId): array
 }
 
 /**
- * FR-13 + Search: Daftar seluruh buku beserta stok fisik di perpustakaan ini
+ * FR-12 + Search: Daftar seluruh buku beserta stok fisik di perpustakaan ini
  * dan informasi file digitalnya.
  */
 function pengelola_books(
@@ -350,7 +350,7 @@ function pengelola_log(PDO $pdo, int $userId, string $aktivitas, string $deskrip
 }
 
 /**
- * FR-14: Menambahkan buku baru (termasuk stok fisik dan/atau file digital).
+ * FR-13: Menambahkan buku baru (termasuk stok fisik dan/atau file digital).
  *
  * @return array{ok: bool, message: string, id?: int}
  */
@@ -452,7 +452,7 @@ function pengelola_create_book(PDO $pdo, int $pengelolaId, int $perpustakaanId, 
 }
 
 /**
- * FR-15: Mengubah informasi buku (termasuk stok fisik dan/atau file digital).
+ * FR-14: Mengubah informasi buku (termasuk stok fisik dan/atau file digital).
  *
  * @return array{ok: bool, message: string}
  */
@@ -590,7 +590,7 @@ function pengelola_update_book(
 }
 
 /**
- * FR-16: Menghapus data buku yang tidak diperlukan.
+ * FR-15: Menghapus data buku yang tidak diperlukan.
  * Menolak secara aman jika buku masih tercatat pada riwayat peminjaman (ON DELETE RESTRICT).
  *
  * @return array{ok: bool, message: string}
@@ -634,7 +634,7 @@ function pengelola_delete_book(PDO $pdo, int $pengelolaId, int $bukuId): array
 }
 
 /**
- * FR-17 + Search: Daftar pengajuan & transaksi peminjaman buku fisik di perpustakaan pengelola.
+ * FR-16 + Search: Daftar pengajuan & transaksi peminjaman buku fisik di perpustakaan pengelola.
  */
 function pengelola_loans(
     PDO $pdo,
@@ -707,7 +707,7 @@ function pengelola_loans(
 }
 
 /**
- * FR-18: Memproses pengajuan peminjaman buku fisik:
+ * FR-17: Memproses pengajuan peminjaman buku fisik:
  *   - 'setujui'  : diajukan -> disetujui (cek stok, atur batas_ambil)
  *   - 'tolak'    : diajukan -> ditolak (wajib alasan penolakan)
  *   - 'serahkan' : disetujui -> dipinjam (kurangi stok fisik, atur tanggal_pinjam & jatuh_tempo)
@@ -923,7 +923,7 @@ function pengelola_process_loan(
 }
 
 /**
- * FR-19: Memproses pengembalian buku fisik di Balai/Perpustakaan Desa.
+ * FR-18: Memproses pengembalian buku fisik di Balai/Perpustakaan Desa.
  * Mencatat baris di tabel `pengembalian`, menghitung keterlambatan & denda,
  * mengubah status peminjaman menjadi `dikembalikan`, dan mengembalikan stok fisik.
  *

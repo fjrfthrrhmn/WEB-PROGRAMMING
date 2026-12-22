@@ -5,14 +5,14 @@ declare(strict_types=1);
  * Dashboard Pengelola Perpustakaan DesaBaca.
  *
  * Fitur terimplementasi (terhubung database MySQL via PDO):
- *   - FR-11 / FR-12 : Session & otorisasi role `pengelola` + proteksi CSRF
- *   - FR-13         : Melihat daftar buku + pencarian & filter (kategori/akses)
- *   - FR-14         : Menambahkan buku baru (fisik, digital, atau keduanya)
- *   - FR-15         : Mengubah data buku, stok fisik, dan file digital
- *   - FR-16         : Menghapus data buku (aman terhadap relasi peminjaman)
- *   - FR-17         : Melihat daftar pengajuan peminjaman buku fisik + pencarian & filter status
- *   - FR-18         : Memproses pengajuan peminjaman (Setujui, Tolak, Serahkan Buku, Batalkan)
- *   - FR-19         : Memproses pengembalian buku fisik + hitung keterlambatan & denda
+ *   - FR-10 / FR-11 : Session & otorisasi role `pengelola` + proteksi CSRF
+ *   - FR-12         : Melihat daftar buku + pencarian & filter (kategori/akses)
+ *   - FR-13         : Menambahkan buku baru (fisik, digital, atau keduanya)
+ *   - FR-14         : Mengubah data buku, stok fisik, dan file digital
+ *   - FR-15         : Menghapus data buku (aman terhadap relasi peminjaman)
+ *   - FR-16         : Melihat daftar pengajuan peminjaman buku fisik + pencarian & filter status
+ *   - FR-17         : Memproses pengajuan peminjaman (Setujui, Tolak, Serahkan Buku, Batalkan)
+ *   - FR-18         : Memproses pengembalian buku fisik + hitung keterlambatan & denda
  */
 
 require_once __DIR__ . '/../../hooks/auth.php';
@@ -399,7 +399,7 @@ $label_kondisi = [
           </article>
         </section>
 
-        <!-- SECTION 1: KELOLA BUKU (FR-13, FR-14, FR-15, FR-16 + Search) -->
+        <!-- SECTION 1: KELOLA BUKU (FR-12, FR-13, FR-14, FR-15 + Search) -->
         <?php if ($tab === 'semua' || $tab === 'buku'): ?>
           <section id="kelola-buku" class="d-card" aria-labelledby="heading-buku">
             <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -607,7 +607,7 @@ $label_kondisi = [
           </section>
         <?php endif; ?>
 
-        <!-- SECTION 2: PENGAJUAN PEMINJAMAN & PENGEMBALIAN (FR-17, FR-18, FR-19 + Search) -->
+        <!-- SECTION 2: PENGAJUAN PEMINJAMAN & PENGEMBALIAN (FR-16, FR-17, FR-18 + Search) -->
         <?php if ($tab === 'semua' || $tab === 'peminjaman'): ?>
           <section id="kelola-peminjaman" class="d-card" aria-labelledby="heading-peminjaman">
             <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -819,7 +819,7 @@ $label_kondisi = [
       </main>
     </div>
 
-    <!-- MODAL 1: TAMBAH / UBAH BUKU (FR-14 & FR-15) -->
+    <!-- MODAL 1: TAMBAH / UBAH BUKU (FR-13 & FR-14) -->
     <dialog id="modal-buku" class="p-modal max-w-2xl" aria-labelledby="modal-buku-title">
       <form id="form-buku" method="post" action="dashboard.php" class="p-modal__panel p-6 space-y-5">
         <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>" />
@@ -964,7 +964,7 @@ $label_kondisi = [
       </form>
     </dialog>
 
-    <!-- MODAL 2: HAPUS BUKU (FR-16) -->
+    <!-- MODAL 2: HAPUS BUKU (FR-15) -->
     <dialog id="modal-hapus" class="p-modal max-w-md" aria-labelledby="modal-hapus-title">
       <form method="post" action="dashboard.php" class="p-modal__panel p-6 text-center space-y-4">
         <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>" />
@@ -987,7 +987,7 @@ $label_kondisi = [
       </form>
     </dialog>
 
-    <!-- MODAL 3: TOLAK PENGAJUAN PEMINJAMAN (FR-18) -->
+    <!-- MODAL 3: TOLAK PENGAJUAN PEMINJAMAN (FR-17) -->
     <dialog id="modal-tolak" class="p-modal max-w-md" aria-labelledby="modal-tolak-title">
       <form method="post" action="dashboard.php" class="p-modal__panel p-6 space-y-4">
         <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>" />
@@ -1022,7 +1022,7 @@ $label_kondisi = [
       </form>
     </dialog>
 
-    <!-- MODAL 4: KONFIRMASI PENGEMBALIAN BUKU FISIK (FR-19) -->
+    <!-- MODAL 4: KONFIRMASI PENGEMBALIAN BUKU FISIK (FR-18) -->
     <dialog id="modal-kembali" class="p-modal max-w-md" aria-labelledby="modal-kembali-title">
       <form method="post" action="dashboard.php" class="p-modal__panel p-6 space-y-4">
         <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>" />

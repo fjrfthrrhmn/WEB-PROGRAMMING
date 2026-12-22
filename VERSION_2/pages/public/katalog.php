@@ -232,6 +232,7 @@ $warna_kategori = static function (string $nama): string {
                     type="button"
                     aria-label="Bagikan buku <?= e($judul) ?>"
                     title="Bagikan buku"
+                    data-coming-soon="Belum Tersedia"
                     class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
                   >
                     <re-icon icon="share" class="size-4 stroke-2"></re-icon>

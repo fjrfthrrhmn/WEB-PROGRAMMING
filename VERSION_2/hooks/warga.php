@@ -156,7 +156,7 @@ function warga_peminjaman_kode(PDO $pdo): string
  * FR-08: Ajukan peminjaman satu buku fisik.
  *
  * Validasi server-side ulang sebelum insert. Tidak mengubah stok_buku;
- * pengurangan stok dilakukan saat pengelola memproses (FR-18/19).
+ * pengurangan stok dilakukan saat pengelola memproses (FR-17/18).
  *
  * @return array{ok:bool,kode:?string,pesan:string}
  */

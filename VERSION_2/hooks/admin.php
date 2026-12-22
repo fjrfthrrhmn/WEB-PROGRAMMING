@@ -7,15 +7,15 @@ declare(strict_types=1);
  * Daftar function:
  *   admin_dashboard($pdo,$get,$post) Data lengkap halaman dashboard admin
  *   admin_handle_action($pdo,$post)  Proses aksi POST admin
- *   admin_users($pdo)                FR-22 - daftar pengguna
- *   admin_tambah_pengguna($pdo,$in)  FR-23 - menambah pengguna baru
- *   admin_ubah_pengguna($pdo,$in,$adminId) FR-24 - mengubah data pengguna
- *   admin_nonaktifkan_pengguna(...)  FR-25 - menonaktifkan pengguna
- *   admin_cari_pengguna($pdo,$q)     FR-26 - cari pengguna
- *   admin_books($pdo)                FR-27 - daftar buku
- *   admin_hapus_buku(...)            FR-28 - menghapus buku
- *   admin_cari_buku($pdo,$q)         FR-29 - cari buku
- *   admin_loan_requests($pdo)        FR-30 - daftar pengajuan peminjaman buku fisik
+ *   admin_users($pdo)                FR-21 - daftar pengguna
+ *   admin_tambah_pengguna($pdo,$in)  FR-22 - menambah pengguna baru
+ *   admin_ubah_pengguna($pdo,$in,$adminId) FR-23 - mengubah data pengguna
+ *   admin_nonaktifkan_pengguna(...)  FR-24 - menonaktifkan pengguna
+ *   admin_cari_pengguna($pdo,$q)     FR-25 - cari pengguna
+ *   admin_books($pdo)                FR-26 - daftar buku
+ *   admin_hapus_buku(...)            FR-27 - menghapus buku
+ *   admin_cari_buku($pdo,$q)         FR-28 - cari buku
+ *   admin_loan_requests($pdo)        FR-29 - daftar pengajuan peminjaman buku fisik
  */
 
 /** Data lengkap untuk halaman dashboard admin. */
@@ -94,13 +94,13 @@ function admin_handle_action(PDO $pdo, array $post, int $adminId): void
     $result = ['ok' => false, 'message' => 'Aksi tidak dikenali.'];
 
     if ($action === 'tambah_pengguna') {
-        $result = admin_tambah_pengguna($pdo, $post); // FR-23
+        $result = admin_tambah_pengguna($pdo, $post); // FR-22
     } elseif ($action === 'ubah_pengguna') {
-        $result = admin_ubah_pengguna($pdo, $post, $adminId); // FR-24
+        $result = admin_ubah_pengguna($pdo, $post, $adminId); // FR-23
     } elseif ($action === 'nonaktifkan_pengguna') {
-        $result = admin_nonaktifkan_pengguna($pdo, $id, $adminId); // FR-25
+        $result = admin_nonaktifkan_pengguna($pdo, $id, $adminId); // FR-24
     } elseif ($action === 'hapus_buku') {
-        $result = admin_hapus_buku($pdo, $id); // FR-28
+        $result = admin_hapus_buku($pdo, $id); // FR-27
     }
 
     admin_set_flash($result['ok'] ? 'ok' : 'error', $result['message']);
@@ -135,7 +135,7 @@ function admin_gauge_akses_buku(PDO $pdo): array
     ];
 }
 
-/** FR-22: Melihat data daftar pengguna. */
+/** FR-21: Melihat data daftar pengguna. */
 function admin_users(PDO $pdo): array
 {
     $label_peran = ['warga' => 'Warga', 'pengelola' => 'Pengelola', 'admin' => 'Admin'];
@@ -207,7 +207,7 @@ function admin_normalize_user_input(array $input, bool $passwordRequired): array
     ]];
 }
 
-/** FR-23: Menambah pengguna baru. */
+/** FR-22: Menambah pengguna baru. */
 function admin_tambah_pengguna(PDO $pdo, array $input): array
 {
     $v = admin_normalize_user_input($input, true);
@@ -237,7 +237,7 @@ function admin_tambah_pengguna(PDO $pdo, array $input): array
     return ['ok' => true, 'message' => 'Pengguna "' . $d['nama_lengkap'] . '" berhasil ditambahkan.'];
 }
 
-/** FR-24: Mengubah data pengguna. */
+/** FR-23: Mengubah data pengguna. */
 function admin_ubah_pengguna(PDO $pdo, array $input, int $adminId): array
 {
     $id = (int) ($input['id'] ?? 0);
@@ -286,7 +286,7 @@ function admin_ubah_pengguna(PDO $pdo, array $input, int $adminId): array
     return ['ok' => true, 'message' => 'Data pengguna "' . $d['nama_lengkap'] . '" berhasil diperbarui.'];
 }
 
-/** FR-25: Menonaktifkan pengguna agar tidak dapat mengakses sistem. */
+/** FR-24: Menonaktifkan pengguna agar tidak dapat mengakses sistem. */
 function admin_nonaktifkan_pengguna(PDO $pdo, int $userId, int $adminId): array
 {
     if ($userId <= 0) {
@@ -310,7 +310,7 @@ function admin_nonaktifkan_pengguna(PDO $pdo, int $userId, int $adminId): array
     return ['ok' => true, 'message' => 'Pengguna "' . $user['nama_lengkap'] . '" berhasil dinonaktifkan.'];
 }
 
-/** FR-26: Cari pengguna berdasarkan nama, email, ID, peran, atau status. */
+/** FR-25: Cari pengguna berdasarkan nama, email, ID, peran, atau status. */
 function admin_cari_pengguna(PDO $pdo, string $q = ''): array
 {
     $rows = admin_users($pdo);
@@ -332,7 +332,7 @@ function admin_cari_pengguna(PDO $pdo, string $q = ''): array
     return $hasil;
 }
 
-/** FR-27: Melihat daftar buku. */
+/** FR-26: Melihat daftar buku. */
 function admin_books(PDO $pdo): array
 {
     $label_format = ['fisik' => 'Fisik', 'digital' => 'Digital', 'keduanya' => 'Fisik & Digital'];
@@ -381,7 +381,7 @@ function admin_books(PDO $pdo): array
     return $rows;
 }
 
-/** FR-28: Menghapus buku yang tidak diperlukan. */
+/** FR-27: Menghapus buku yang tidak diperlukan. */
 function admin_hapus_buku(PDO $pdo, int $bukuId): array
 {
     if ($bukuId <= 0) {
@@ -410,7 +410,7 @@ function admin_hapus_buku(PDO $pdo, int $bukuId): array
     return ['ok' => true, 'message' => 'Buku "' . $buku['judul'] . '" berhasil dihapus.'];
 }
 
-/** FR-29: Cari buku berdasarkan judul, penulis, kategori, kode, atau status. */
+/** FR-28: Cari buku berdasarkan judul, penulis, kategori, kode, atau status. */
 function admin_cari_buku(PDO $pdo, string $q = ''): array
 {
     $rows = admin_books($pdo);
@@ -432,7 +432,7 @@ function admin_cari_buku(PDO $pdo, string $q = ''): array
     return $hasil;
 }
 
-/** FR-30: Melihat daftar pengajuan peminjaman buku fisik. */
+/** FR-29: Melihat daftar pengajuan peminjaman buku fisik. */
 function admin_loan_requests(PDO $pdo): array
 {
     // 'diajukan' & 'dibatalkan' dipetakan ke label status yang sudah ada di dashboard.

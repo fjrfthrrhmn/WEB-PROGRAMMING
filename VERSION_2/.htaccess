@@ -2,6 +2,9 @@
   <Files ".env">
     Require all denied
   </Files>
+  <Files "e2e.php">
+    Require all denied
+  </Files>
   <FilesMatch "\.(pdf|epub|mobi)$">
     Require all denied
   </FilesMatch>

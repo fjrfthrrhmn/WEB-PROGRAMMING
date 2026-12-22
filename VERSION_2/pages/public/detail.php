@@ -324,6 +324,7 @@ $cover_src = $cover !== '' ? '../../' . ltrim($cover, '/') : '';
                   class="book-share-button"
                   aria-label="Bagikan informasi buku"
                   title="Bagikan buku"
+                  data-coming-soon="Belum Tersedia"
                 >
                   <re-icon icon="share" class="size-5 stroke-2"></re-icon>
                 </button>

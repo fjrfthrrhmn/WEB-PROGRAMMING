@@ -57,7 +57,7 @@
     });
   });
 
-  /** Buka modal Tambah Buku (FR-14). */
+  /** Buka modal Tambah Buku (FR-13). */
   const btnTambahBuku = document.getElementById("btn-tambah-buku");
   if (btnTambahBuku && modalBuku && formBuku) {
     btnTambahBuku.addEventListener("click", () => {
@@ -79,7 +79,7 @@
     });
   }
 
-  /** Buka modal Ubah Buku (FR-15). */
+  /** Buka modal Ubah Buku (FR-14). */
   document.querySelectorAll("[data-edit-book]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!modalBuku || !formBuku) return;
@@ -121,7 +121,7 @@
     });
   });
 
-  /** Buka modal Hapus Buku (FR-16). */
+  /** Buka modal Hapus Buku (FR-15). */
   document.querySelectorAll("[data-delete-book]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!modalHapus) return;
@@ -131,7 +131,7 @@
     });
   });
 
-  /** Buka modal Tolak Pengajuan Peminjaman (FR-18). */
+  /** Buka modal Tolak Pengajuan Peminjaman (FR-17). */
   document.querySelectorAll("[data-reject-loan]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!modalTolak) return;
@@ -144,7 +144,7 @@
     });
   });
 
-  /** Buka modal Konfirmasi Pengembalian + hitung estimasi denda (FR-19). */
+  /** Buka modal Konfirmasi Pengembalian + hitung estimasi denda (FR-18). */
   const inputTglKembali = document.getElementById("kembali-tanggal");
   const dendaBox = document.getElementById("kembali-denda-box");
   const dendaText = document.getElementById("kembali-denda-text");
