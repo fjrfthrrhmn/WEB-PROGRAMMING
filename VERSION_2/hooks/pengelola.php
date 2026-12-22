@@ -15,6 +15,10 @@ declare(strict_types=1);
  *   + Pencarian, ringkasan KPI, pengaturan sistem, CSRF, dan flash message.
  */
 
+/** Batas ukuran upload cover (2 MB) dan file buku digital (20 MB). */
+const PENGELOLA_COVER_MAKS = 2 * 1024 * 1024;
+const PENGELOLA_EBOOK_MAKS = 20 * 1024 * 1024;
+
 /** Buat atau ambil token CSRF di session (proteksi form POST). */
 function pengelola_csrf_token(): string
 {
@@ -210,12 +214,343 @@ function pengelola_books(
         $sql .= ' WHERE ' . implode(' AND ', $where);
     }
 
-    $sql .= ' ORDER BY b.id DESC';
+    $sql .= ' ORDER BY b.judul ASC, b.id DESC';
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
 
     return $stmt->fetchAll();
+}
+
+/**
+ * FR-12 + Paginasi server-side untuk tabel Kelola Buku pengelola.
+ *
+ * @return array{rows: array, total: int, page: int, per_page: int, total_pages: int}
+ */
+function pengelola_books_paginated(
+    PDO $pdo,
+    int $perpustakaanId,
+    string $q = '',
+    int $kategoriId = 0,
+    string $tipeAkses = '',
+    int $page = 1,
+    int $perPage = 10
+): array {
+    $perPage = in_array($perPage, [10, 25, 50], true) ? $perPage : 10;
+    $page    = max(1, $page);
+
+    $where  = [];
+    $params = [];
+
+    if ($q !== '') {
+        $where[] = '(b.judul LIKE :q1 OR b.penulis LIKE :q2 OR b.penerbit LIKE :q3
+                     OR b.isbn LIKE :q4 OR k.nama LIKE :q5)';
+        $like = '%' . $q . '%';
+        $params += ['q1' => $like, 'q2' => $like, 'q3' => $like, 'q4' => $like, 'q5' => $like];
+    }
+
+    if ($kategoriId > 0) {
+        $where[] = 'b.kategori_id = :kategori_id';
+        $params['kategori_id'] = $kategoriId;
+    }
+
+    if (in_array($tipeAkses, ['fisik', 'digital', 'keduanya'], true)) {
+        $where[] = 'b.tipe_akses = :tipe_akses';
+        $params['tipe_akses'] = $tipeAkses;
+    }
+
+    $whereSql = $where !== [] ? ' WHERE ' . implode(' AND ', $where) : '';
+
+    $stmtCount = $pdo->prepare(
+        'SELECT COUNT(*)
+           FROM buku b
+           JOIN kategori k ON k.id = b.kategori_id' . $whereSql
+    );
+    $stmtCount->execute($params);
+    $total      = (int) $stmtCount->fetchColumn();
+    $totalPages = max(1, (int) ceil($total / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+
+    $sql = 'SELECT b.id, b.kategori_id, k.nama AS kategori_nama,
+                   b.judul, b.penulis, b.penerbit, b.tahun_terbit,
+                   b.isbn, b.bahasa, b.jumlah_halaman, b.deskripsi,
+                   b.cover, b.tipe_akses, b.created_at,
+                   COALESCE(s.jumlah_total, 0)    AS jumlah_total,
+                   COALESCE(s.jumlah_tersedia, 0) AS jumlah_tersedia,
+                   s.lokasi_rak,
+                   COALESCE(s.kondisi, \'baik\')  AS kondisi,
+                   bd.file_path,
+                   COALESCE(bd.format_file, \'pdf\') AS format_file,
+                   bd.ukuran_file,
+                   COALESCE(bd.status, \'tersedia\') AS status_digital,
+                   (SELECT COUNT(*) FROM detail_peminjaman dp WHERE dp.buku_id = b.id) AS total_dipinjam_riwayat
+              FROM buku b
+              JOIN kategori k ON k.id = b.kategori_id
+              LEFT JOIN stok_buku s ON s.buku_id = b.id AND s.perpustakaan_id = :pid
+              LEFT JOIN buku_digital bd ON bd.buku_id = b.id'
+        . $whereSql
+        . ' ORDER BY b.judul ASC, b.id DESC
+            LIMIT :limit OFFSET :offset';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->bindValue(':pid', $perpustakaanId, PDO::PARAM_INT);
+    foreach ($params as $key => $val) {
+        $stmt->bindValue(':' . $key, $val, is_int($val) ? PDO::PARAM_INT : PDO::PARAM_STR);
+    }
+    $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
+    return [
+        'rows'        => $stmt->fetchAll(),
+        'total'       => $total,
+        'page'        => $page,
+        'per_page'    => $perPage,
+        'total_pages' => $totalPages,
+    ];
+}
+
+/**
+ * Data ringkasan khusus tab Ringkasan (berbeda dari tabel penuh Kelola Buku).
+ */
+function pengelola_ringkasan(PDO $pdo, int $perpustakaanId): array
+{
+    $stmtUrgent = $pdo->prepare(
+        "SELECT p.id, p.kode_peminjaman, p.status,
+                p.tanggal_pengajuan, p.tanggal_pinjam, p.tanggal_jatuh_tempo, p.batas_ambil,
+                p.catatan,
+                u.nama_lengkap AS pemohon_nama,
+                u.email        AS pemohon_email,
+                COALESCE(GROUP_CONCAT(CONCAT(b.judul, ' (', dp.jumlah, ' eks)') ORDER BY dp.id SEPARATOR ', '), '(Buku tidak ditemukan)') AS daftar_buku,
+                COALESCE(SUM(dp.jumlah), 0) AS total_eksemplar
+           FROM peminjaman p
+           JOIN users u ON u.id = p.user_id
+           LEFT JOIN detail_peminjaman dp ON dp.peminjaman_id = p.id
+           LEFT JOIN buku b ON b.id = dp.buku_id
+          WHERE p.perpustakaan_id = :pid
+            AND p.status IN ('terlambat', 'diajukan', 'disetujui')
+          GROUP BY p.id, p.kode_peminjaman, p.status,
+                   p.tanggal_pengajuan, p.tanggal_pinjam, p.tanggal_jatuh_tempo, p.batas_ambil,
+                   p.catatan, u.nama_lengkap, u.email
+          ORDER BY FIELD(p.status, 'terlambat', 'diajukan', 'disetujui'), p.tanggal_pengajuan DESC, p.id DESC
+          LIMIT 6"
+    );
+    $stmtUrgent->execute(['pid' => $perpustakaanId]);
+    $perluTindakan = $stmtUrgent->fetchAll();
+
+    $stmtTerbaru = $pdo->prepare(
+        'SELECT b.id, b.judul, b.penulis, b.cover, b.tipe_akses, k.nama AS kategori_nama,
+                COALESCE(s.jumlah_tersedia, 0) AS jumlah_tersedia,
+                COALESCE(s.jumlah_total, 0) AS jumlah_total
+           FROM buku b
+           JOIN kategori k ON k.id = b.kategori_id
+           LEFT JOIN stok_buku s ON s.buku_id = b.id AND s.perpustakaan_id = :pid
+          ORDER BY b.id DESC
+          LIMIT 5'
+    );
+    $stmtTerbaru->execute(['pid' => $perpustakaanId]);
+    $bukuTerbaru = $stmtTerbaru->fetchAll();
+
+    $stmtMenipis = $pdo->prepare(
+        'SELECT b.id, b.kategori_id, b.judul, b.penulis, b.penerbit, b.tahun_terbit,
+                b.isbn, b.bahasa, b.jumlah_halaman, b.deskripsi, b.cover, b.tipe_akses,
+                k.nama AS kategori_nama,
+                s.jumlah_total, s.jumlah_tersedia, s.lokasi_rak, s.kondisi,
+                bd.file_path, COALESCE(bd.format_file, \'pdf\') AS format_file,
+                bd.ukuran_file, COALESCE(bd.status, \'tersedia\') AS status_digital
+           FROM stok_buku s
+           JOIN buku b ON b.id = s.buku_id
+           JOIN kategori k ON k.id = b.kategori_id
+           LEFT JOIN buku_digital bd ON bd.buku_id = b.id
+          WHERE s.perpustakaan_id = :pid
+            AND s.jumlah_tersedia <= 1
+          ORDER BY s.jumlah_tersedia ASC, b.judul ASC
+          LIMIT 5'
+    );
+    $stmtMenipis->execute(['pid' => $perpustakaanId]);
+    $stokMenipis = $stmtMenipis->fetchAll();
+
+    return [
+        'perlu_tindakan' => $perluTindakan,
+        'buku_terbaru'   => $bukuTerbaru,
+        'stok_menipis'   => $stokMenipis,
+    ];
+}
+
+/** Daftar nomor halaman berjendela (dengan '...') agar tombol paginasi tidak pernah melebar keluar card. */
+function pengelola_page_window(int $page, int $totalPages): array
+{
+    if ($totalPages <= 7) {
+        return range(1, max(1, $totalPages));
+    }
+
+    $items = [1];
+    $start = max(2, $page - 1);
+    $end   = min($totalPages - 1, $page + 1);
+
+    if ($page <= 3) {
+        $start = 2;
+        $end   = 4;
+    } elseif ($page >= $totalPages - 2) {
+        $start = $totalPages - 3;
+        $end   = $totalPages - 1;
+    }
+
+    if ($start > 2) {
+        $items[] = '...';
+    }
+    for ($p = $start; $p <= $end; $p++) {
+        $items[] = $p;
+    }
+    if ($end < $totalPages - 1) {
+        $items[] = '...';
+    }
+    $items[] = $totalPages;
+
+    return $items;
+}
+
+/** Upload gambar cover buku ke VERSION_2/assets/books/ (JPG/PNG/WebP, maks 2 MB). */
+function pengelola_upload_cover(?array $file): array
+{
+    if ($file === null || !isset($file['error']) || (int) $file['error'] === UPLOAD_ERR_NO_FILE) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'error' => null];
+    }
+
+    $err = (int) $file['error'];
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'error' => 'Ukuran file cover maksimal 2 MB.'];
+    }
+    if ($err !== UPLOAD_ERR_OK) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'error' => 'Upload cover gagal. Silakan coba lagi.'];
+    }
+
+    $tmp  = (string) ($file['tmp_name'] ?? '');
+    $size = (int) ($file['size'] ?? 0);
+    if ($tmp === '' || !is_uploaded_file($tmp)) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'error' => 'File cover tidak valid.'];
+    }
+    if ($size <= 0 || $size > PENGELOLA_COVER_MAKS) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'error' => 'Ukuran file cover harus antara 1 byte hingga 2 MB.'];
+    }
+
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime  = $finfo !== false ? (string) finfo_file($finfo, $tmp) : '';
+    if ($finfo !== false) {
+        finfo_close($finfo);
+    }
+
+    $mimeToExt = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+    ];
+    if (!isset($mimeToExt[$mime])) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'error' => 'Format cover harus JPG, PNG, atau WebP.'];
+    }
+
+    $dir = __DIR__ . '/../assets/books';
+    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'error' => 'Folder penyimpanan cover tidak tersedia.'];
+    }
+
+    $filename = 'cover_' . date('YmdHis') . '_' . bin2hex(random_bytes(8)) . '.' . $mimeToExt[$mime];
+    $dest     = $dir . DIRECTORY_SEPARATOR . $filename;
+    if (!move_uploaded_file($tmp, $dest)) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'error' => 'Gagal menyimpan file cover di server.'];
+    }
+
+    return [
+        'uploaded' => true,
+        'path'     => 'assets/books/' . $filename,
+        'abs_path' => $dest,
+        'error'    => null,
+    ];
+}
+
+/** Upload file buku digital ke VERSION_2/storages/ebooks/ (PDF/EPUB/MOBI, maks 20 MB). */
+function pengelola_upload_ebook(?array $file, string $judul = ''): array
+{
+    if ($file === null || !isset($file['error']) || (int) $file['error'] === UPLOAD_ERR_NO_FILE) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => null];
+    }
+
+    $err = (int) $file['error'];
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'Ukuran file buku digital maksimal 20 MB.'];
+    }
+    if ($err !== UPLOAD_ERR_OK) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'Upload file buku digital gagal. Silakan coba lagi.'];
+    }
+
+    $tmp      = (string) ($file['tmp_name'] ?? '');
+    $size     = (int) ($file['size'] ?? 0);
+    $origName = (string) ($file['name'] ?? '');
+    if ($tmp === '' || !is_uploaded_file($tmp)) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'File buku digital tidak valid.'];
+    }
+    if ($size <= 0 || $size > PENGELOLA_EBOOK_MAKS) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'Ukuran file buku digital maksimal 20 MB.'];
+    }
+
+    $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+    if (!in_array($ext, ['pdf', 'epub', 'mobi'], true)) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'Format file buku digital harus PDF, EPUB, atau MOBI.'];
+    }
+
+    $head = (string) file_get_contents($tmp, false, null, 0, 16);
+    if ($ext === 'pdf' && !str_starts_with($head, '%PDF-')) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'Isi file bukan dokumen PDF yang valid.'];
+    }
+    if ($ext === 'epub' && !str_starts_with($head, 'PK')) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'Isi file bukan dokumen EPUB yang valid.'];
+    }
+    if ($ext === 'mobi' && preg_match('/^\s*(<\?php|<html|<script|<!doctype)/i', $head)) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'Isi file MOBI tidak valid.'];
+    }
+
+    $dir = __DIR__ . '/../storages/ebooks';
+    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'Folder penyimpanan ebook tidak tersedia.'];
+    }
+
+    $slug = strtolower(trim((string) preg_replace('/[^A-Za-z0-9]+/', '_', $judul !== '' ? $judul : pathinfo($origName, PATHINFO_FILENAME)), '_'));
+    $slug = substr($slug !== '' ? $slug : 'buku', 0, 40);
+    $filename = 'ebook_' . $slug . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+    $dest     = $dir . DIRECTORY_SEPARATOR . $filename;
+
+    if (!move_uploaded_file($tmp, $dest)) {
+        return ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => 'Gagal menyimpan file buku digital di server.'];
+    }
+
+    return [
+        'uploaded' => true,
+        'path'     => 'storages/ebooks/' . $filename,
+        'abs_path' => $dest,
+        'format'   => $ext,
+        'size_kb'  => max(1, (int) ceil($size / 1024)),
+        'error'    => null,
+    ];
+}
+
+/** Hapus file hasil upload sebelumnya secara aman di dalam direktori yang diizinkan. */
+function pengelola_hapus_file_aman(?string $relPath, string $allowedDirRel, string $prefix): void
+{
+    if ($relPath === null || trim($relPath) === '') {
+        return;
+    }
+
+    $baseName = basename($relPath);
+    if (!str_starts_with($baseName, $prefix)) {
+        return;
+    }
+
+    $root = realpath(__DIR__ . '/../' . trim($allowedDirRel, '/'));
+    $full = realpath(__DIR__ . '/../' . ltrim($relPath, '/'));
+    if ($root !== false && $full !== false && is_file($full) && str_starts_with($full, $root . DIRECTORY_SEPARATOR)) {
+        @unlink($full);
+    }
 }
 
 /** Validasi & normalisasi input form buku (dipakai untuk Create & Update). */
@@ -304,7 +639,7 @@ function pengelola_validate_book_input(array $input): array
 
     if ($tipeAkses === 'digital' || $tipeAkses === 'keduanya') {
         if ($filePath === '') {
-            return ['error' => 'Path/URL file digital wajib diisi untuk buku digital.'];
+            return ['error' => 'Upload file buku digital (PDF/EPUB/MOBI) atau isi path file terlebih dahulu.'];
         }
     }
 
@@ -350,14 +685,55 @@ function pengelola_log(PDO $pdo, int $userId, string $aktivitas, string $deskrip
 }
 
 /**
- * FR-13: Menambahkan buku baru (termasuk stok fisik dan/atau file digital).
+ * FR-13: Menambahkan buku baru (termasuk upload cover, stok fisik, dan/atau file digital).
  *
  * @return array{ok: bool, message: string, id?: int}
  */
-function pengelola_create_book(PDO $pdo, int $pengelolaId, int $perpustakaanId, array $input): array
-{
+function pengelola_create_book(
+    PDO $pdo,
+    int $pengelolaId,
+    int $perpustakaanId,
+    array $input,
+    array $files = []
+): array {
+    $coverUpload = pengelola_upload_cover($files['cover_file'] ?? null);
+    if ($coverUpload['error'] !== null) {
+        return ['ok' => false, 'message' => $coverUpload['error']];
+    }
+
+    $tipeRaw     = trim((string) ($input['tipe_akses'] ?? 'fisik'));
+    $ebookUpload = ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => null];
+    if ($tipeRaw === 'digital' || $tipeRaw === 'keduanya') {
+        $ebookUpload = pengelola_upload_ebook($files['digital_file'] ?? null, trim((string) ($input['judul'] ?? '')));
+        if ($ebookUpload['error'] !== null) {
+            if ($coverUpload['abs_path'] !== null && is_file($coverUpload['abs_path'])) {
+                @unlink($coverUpload['abs_path']);
+            }
+            return ['ok' => false, 'message' => $ebookUpload['error']];
+        }
+    }
+
+    $cleanupNewFiles = static function () use ($coverUpload, $ebookUpload): void {
+        if ($coverUpload['abs_path'] !== null && is_file($coverUpload['abs_path'])) {
+            @unlink($coverUpload['abs_path']);
+        }
+        if ($ebookUpload['abs_path'] !== null && is_file($ebookUpload['abs_path'])) {
+            @unlink($ebookUpload['abs_path']);
+        }
+    };
+
+    if ($coverUpload['uploaded']) {
+        $input['cover'] = $coverUpload['path'];
+    }
+    if ($ebookUpload['uploaded']) {
+        $input['file_path']   = $ebookUpload['path'];
+        $input['format_file'] = $ebookUpload['format'];
+        $input['ukuran_file'] = (string) $ebookUpload['size_kb'];
+    }
+
     $validated = pengelola_validate_book_input($input);
     if ($validated['error'] !== null) {
+        $cleanupNewFiles();
         return ['ok' => false, 'message' => $validated['error']];
     }
 
@@ -367,6 +743,7 @@ function pengelola_create_book(PDO $pdo, int $pengelolaId, int $perpustakaanId, 
     $chkKat = $pdo->prepare('SELECT id FROM kategori WHERE id = :id LIMIT 1');
     $chkKat->execute(['id' => $d['kategori_id']]);
     if ($chkKat->fetch() === false) {
+        $cleanupNewFiles();
         return ['ok' => false, 'message' => 'Kategori yang dipilih tidak ditemukan.'];
     }
 
@@ -375,6 +752,7 @@ function pengelola_create_book(PDO $pdo, int $pengelolaId, int $perpustakaanId, 
         $chkIsbn = $pdo->prepare('SELECT id FROM buku WHERE isbn = :isbn LIMIT 1');
         $chkIsbn->execute(['isbn' => $d['isbn']]);
         if ($chkIsbn->fetch() !== false) {
+            $cleanupNewFiles();
             return ['ok' => false, 'message' => 'ISBN sudah terdaftar pada buku lain.'];
         }
     }
@@ -447,12 +825,13 @@ function pengelola_create_book(PDO $pdo, int $pengelolaId, int $perpustakaanId, 
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
+        $cleanupNewFiles();
         return ['ok' => false, 'message' => 'Gagal menambahkan buku: ' . $e->getMessage()];
     }
 }
 
 /**
- * FR-14: Mengubah informasi buku (termasuk stok fisik dan/atau file digital).
+ * FR-14: Mengubah informasi buku (termasuk upload cover, stok fisik, dan/atau file digital).
  *
  * @return array{ok: bool, message: string}
  */
@@ -461,20 +840,72 @@ function pengelola_update_book(
     int $pengelolaId,
     int $perpustakaanId,
     int $bukuId,
-    array $input
+    array $input,
+    array $files = []
 ): array {
     if ($bukuId <= 0) {
         return ['ok' => false, 'message' => 'ID buku tidak valid.'];
     }
 
-    $chkBuku = $pdo->prepare('SELECT id, judul FROM buku WHERE id = :id LIMIT 1');
+    $chkBuku = $pdo->prepare(
+        'SELECT b.id, b.judul, b.cover, bd.file_path
+           FROM buku b
+           LEFT JOIN buku_digital bd ON bd.buku_id = b.id
+          WHERE b.id = :id
+          LIMIT 1'
+    );
     $chkBuku->execute(['id' => $bukuId]);
-    if ($chkBuku->fetch() === false) {
+    $existing = $chkBuku->fetch();
+    if ($existing === false) {
         return ['ok' => false, 'message' => 'Buku tidak ditemukan.'];
+    }
+
+    $coverUpload = pengelola_upload_cover($files['cover_file'] ?? null);
+    if ($coverUpload['error'] !== null) {
+        return ['ok' => false, 'message' => $coverUpload['error']];
+    }
+
+    $tipeRaw     = trim((string) ($input['tipe_akses'] ?? 'fisik'));
+    $ebookUpload = ['uploaded' => false, 'path' => null, 'abs_path' => null, 'format' => null, 'size_kb' => null, 'error' => null];
+    if ($tipeRaw === 'digital' || $tipeRaw === 'keduanya') {
+        $ebookUpload = pengelola_upload_ebook($files['digital_file'] ?? null, trim((string) ($input['judul'] ?? $existing['judul'])));
+        if ($ebookUpload['error'] !== null) {
+            if ($coverUpload['abs_path'] !== null && is_file($coverUpload['abs_path'])) {
+                @unlink($coverUpload['abs_path']);
+            }
+            return ['ok' => false, 'message' => $ebookUpload['error']];
+        }
+    }
+
+    $cleanupNewFiles = static function () use ($coverUpload, $ebookUpload): void {
+        if ($coverUpload['abs_path'] !== null && is_file($coverUpload['abs_path'])) {
+            @unlink($coverUpload['abs_path']);
+        }
+        if ($ebookUpload['abs_path'] !== null && is_file($ebookUpload['abs_path'])) {
+            @unlink($ebookUpload['abs_path']);
+        }
+    };
+
+    $hapusCover = !empty($input['hapus_cover']);
+    if ($coverUpload['uploaded']) {
+        $input['cover'] = $coverUpload['path'];
+    } elseif ($hapusCover) {
+        $input['cover'] = '';
+    } elseif (!array_key_exists('cover', $input)) {
+        $input['cover'] = (string) ($existing['cover'] ?? '');
+    }
+
+    if ($ebookUpload['uploaded']) {
+        $input['file_path']   = $ebookUpload['path'];
+        $input['format_file'] = $ebookUpload['format'];
+        $input['ukuran_file'] = (string) $ebookUpload['size_kb'];
+    } elseif (trim((string) ($input['file_path'] ?? '')) === '' && !empty($existing['file_path'])) {
+        $input['file_path'] = (string) $existing['file_path'];
     }
 
     $validated = pengelola_validate_book_input($input);
     if ($validated['error'] !== null) {
+        $cleanupNewFiles();
         return ['ok' => false, 'message' => $validated['error']];
     }
 
@@ -483,6 +914,7 @@ function pengelola_update_book(
     $chkKat = $pdo->prepare('SELECT id FROM kategori WHERE id = :id LIMIT 1');
     $chkKat->execute(['id' => $d['kategori_id']]);
     if ($chkKat->fetch() === false) {
+        $cleanupNewFiles();
         return ['ok' => false, 'message' => 'Kategori yang dipilih tidak ditemukan.'];
     }
 
@@ -490,6 +922,7 @@ function pengelola_update_book(
         $chkIsbn = $pdo->prepare('SELECT id FROM buku WHERE isbn = :isbn AND id <> :id LIMIT 1');
         $chkIsbn->execute(['isbn' => $d['isbn'], 'id' => $bukuId]);
         if ($chkIsbn->fetch() !== false) {
+            $cleanupNewFiles();
             return ['ok' => false, 'message' => 'ISBN sudah digunakan oleh buku lain.'];
         }
     }
@@ -580,11 +1013,19 @@ function pengelola_update_book(
         pengelola_log($pdo, $pengelolaId, 'ubah_buku', 'Mengubah buku "' . $d['judul'] . '" (ID #' . $bukuId . ')');
         $pdo->commit();
 
+        if (($coverUpload['uploaded'] || $hapusCover) && !empty($existing['cover'])) {
+            pengelola_hapus_file_aman((string) $existing['cover'], 'assets/books', 'cover_');
+        }
+        if ($ebookUpload['uploaded'] && !empty($existing['file_path'])) {
+            pengelola_hapus_file_aman((string) $existing['file_path'], 'storages/ebooks', 'ebook_');
+        }
+
         return ['ok' => true, 'message' => 'Perubahan pada buku "' . $d['judul'] . '" berhasil disimpan.'];
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
+        $cleanupNewFiles();
         return ['ok' => false, 'message' => 'Gagal menyimpan perubahan buku: ' . $e->getMessage()];
     }
 }
@@ -704,6 +1145,111 @@ function pengelola_loans(
     $stmt->execute($params);
 
     return $stmt->fetchAll();
+}
+
+/**
+ * FR-16 + Paginasi server-side untuk tabel Peminjaman & Pengembalian pengelola.
+ *
+ * @return array{rows: array, total: int, page: int, per_page: int, total_pages: int}
+ */
+function pengelola_loans_paginated(
+    PDO $pdo,
+    int $perpustakaanId,
+    string $q = '',
+    string $status = '',
+    int $page = 1,
+    int $perPage = 10
+): array {
+    $perPage = in_array($perPage, [10, 25, 50], true) ? $perPage : 10;
+    $page    = max(1, $page);
+
+    $where  = ['p.perpustakaan_id = :pid'];
+    $params = ['pid' => $perpustakaanId];
+
+    $allowedStatus = ['diajukan', 'disetujui', 'dipinjam', 'terlambat', 'dikembalikan', 'ditolak', 'dibatalkan'];
+    if (in_array($status, $allowedStatus, true)) {
+        $where[]          = 'p.status = :status';
+        $params['status'] = $status;
+    }
+
+    if ($q !== '') {
+        $where[] = '(p.kode_peminjaman LIKE :q1
+                       OR u.nama_lengkap LIKE :q2
+                       OR u.email LIKE :q3
+                       OR EXISTS (
+                           SELECT 1
+                             FROM detail_peminjaman dp2
+                             JOIN buku b2 ON b2.id = dp2.buku_id
+                            WHERE dp2.peminjaman_id = p.id
+                              AND b2.judul LIKE :q4
+                       ))';
+        $like = '%' . $q . '%';
+        $params += ['q1' => $like, 'q2' => $like, 'q3' => $like, 'q4' => $like];
+    }
+
+    $whereSql = ' WHERE ' . implode(' AND ', $where);
+
+    $stmtCount = $pdo->prepare(
+        'SELECT COUNT(*)
+           FROM peminjaman p
+           JOIN users u ON u.id = p.user_id' . $whereSql
+    );
+    $stmtCount->execute($params);
+    $total      = (int) $stmtCount->fetchColumn();
+    $totalPages = max(1, (int) ceil($total / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+
+    $sql = "SELECT p.id, p.kode_peminjaman, p.status,
+                   p.tanggal_pengajuan, p.tanggal_pinjam,
+                   p.tanggal_jatuh_tempo, p.batas_ambil,
+                   p.catatan, p.alasan_penolakan,
+                   u.nama_lengkap  AS pemohon_nama,
+                   u.email         AS pemohon_email,
+                   u.no_telepon    AS pemohon_telepon,
+                   pg.nama_lengkap AS diproses_oleh_nama,
+                   COALESCE(GROUP_CONCAT(CONCAT(b.judul, ' (', dp.jumlah, ' eks)') ORDER BY dp.id SEPARATOR ', '), '(Buku tidak ditemukan)') AS daftar_buku,
+                   COALESCE(SUM(dp.jumlah), 0) AS total_eksemplar,
+                   ret.tanggal_kembali,
+                   ret.kondisi_buku,
+                   ret.hari_terlambat,
+                   ret.denda,
+                   ret.status_denda,
+                   ret.catatan AS catatan_kembali
+              FROM peminjaman p
+              JOIN users u ON u.id = p.user_id
+              LEFT JOIN users pg ON pg.id = p.diproses_oleh
+              LEFT JOIN detail_peminjaman dp ON dp.peminjaman_id = p.id
+              LEFT JOIN buku b ON b.id = dp.buku_id
+              LEFT JOIN pengembalian ret ON ret.peminjaman_id = p.id"
+        . $whereSql
+        . " GROUP BY p.id, p.kode_peminjaman, p.status,
+                     p.tanggal_pengajuan, p.tanggal_pinjam,
+                     p.tanggal_jatuh_tempo, p.batas_ambil,
+                     p.catatan, p.alasan_penolakan,
+                     u.nama_lengkap, u.email, u.no_telepon,
+                     pg.nama_lengkap,
+                     ret.tanggal_kembali, ret.kondisi_buku,
+                     ret.hari_terlambat, ret.denda, ret.status_denda, ret.catatan
+            ORDER BY FIELD(p.status, 'diajukan', 'terlambat', 'disetujui', 'dipinjam', 'dikembalikan', 'ditolak', 'dibatalkan'),
+                     p.tanggal_pengajuan DESC, p.id DESC
+            LIMIT :limit OFFSET :offset";
+
+    $stmt = $pdo->prepare($sql);
+    foreach ($params as $key => $val) {
+        $stmt->bindValue(':' . $key, $val, is_int($val) ? PDO::PARAM_INT : PDO::PARAM_STR);
+    }
+    $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
+    return [
+        'rows'        => $stmt->fetchAll(),
+        'total'       => $total,
+        'page'        => $page,
+        'per_page'    => $perPage,
+        'total_pages' => $totalPages,
+    ];
 }
 
 /**
