@@ -5,14 +5,135 @@ declare(strict_types=1);
  * Logika data Dashboard Admin - kumpulan function pengambilan data.
  *
  * Daftar function:
- *   admin_users($pdo)            FR-22 - daftar pengguna
- *   admin_books($pdo)            FR-27 - daftar buku
- *   admin_cari_pengguna($pdo,$q) FR-26 - cari pengguna
- *   admin_cari_buku($pdo,$q)     FR-29 - cari buku
- *   admin_loan_requests($pdo)    FR-30 - daftar pengajuan peminjaman buku fisik
- *   admin_overview($pdo)         Ringkasan KPI, grafik, dan gauge dashboard
- *   admin_tanggal($datetime)     ubah datetime database jadi teks tampilan
+ *   admin_dashboard($pdo,$get,$post) Data lengkap halaman dashboard admin
+ *   admin_handle_action($pdo,$post)  Proses aksi POST admin
+ *   admin_users($pdo)                FR-22 - daftar pengguna
+ *   admin_tambah_pengguna($pdo,$in)  FR-23 - menambah pengguna baru
+ *   admin_ubah_pengguna($pdo,$in,$adminId) FR-24 - mengubah data pengguna
+ *   admin_nonaktifkan_pengguna(...)  FR-25 - menonaktifkan pengguna
+ *   admin_cari_pengguna($pdo,$q)     FR-26 - cari pengguna
+ *   admin_books($pdo)                FR-27 - daftar buku
+ *   admin_hapus_buku(...)            FR-28 - menghapus buku
+ *   admin_cari_buku($pdo,$q)         FR-29 - cari buku
+ *   admin_loan_requests($pdo)        FR-30 - daftar pengajuan peminjaman buku fisik
  */
+
+/** Data lengkap untuk halaman dashboard admin. */
+function admin_dashboard(PDO $pdo, array $get = [], array $post = []): array
+{
+    $session_user = require_role(['admin']);
+
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        admin_handle_action($pdo, $post, (int) $session_user['id']);
+    }
+
+    $q_pengguna = trim((string) ($get['q_pengguna'] ?? ''));
+    $q_buku     = trim((string) ($get['q_buku'] ?? ''));
+
+    $overview = admin_overview($pdo);
+    $overview['gauge'] = admin_gauge_akses_buku($pdo);
+
+    return [
+        'admin_name' => $session_user['nama_lengkap'],
+        'admin_email' => $session_user['email'],
+        'q_pengguna' => $q_pengguna,
+        'q_buku'     => $q_buku,
+        'user_rows'  => admin_cari_pengguna($pdo, $q_pengguna),
+        'book_rows'  => admin_cari_buku($pdo, $q_buku),
+        'loan_rows'  => admin_loan_requests($pdo),
+        'overview'   => $overview,
+        'csrf_token' => admin_csrf_token(),
+        'flash'      => admin_take_flash(),
+    ];
+}
+
+/** Buat/ambil token CSRF untuk form admin. */
+function admin_csrf_token(): string
+{
+    if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION['csrf_token'];
+}
+
+/** Simpan pesan flash admin (Post-Redirect-Get). */
+function admin_set_flash(string $type, string $message): void
+{
+    $_SESSION['admin_flash'] = ['type' => $type, 'message' => $message];
+}
+
+/** Ambil lalu hapus pesan flash admin. */
+function admin_take_flash(): ?array
+{
+    $flash = $_SESSION['admin_flash'] ?? null;
+    unset($_SESSION['admin_flash']);
+
+    return is_array($flash) ? $flash : null;
+}
+
+/** Proses aksi POST dashboard admin lalu redirect (PRG). */
+function admin_handle_action(PDO $pdo, array $post, int $adminId): void
+{
+    $redirect = 'dashboard.php';
+    $qs = trim((string) ($post['redirect_query'] ?? ''));
+    if ($qs !== '') {
+        $redirect .= '?' . $qs;
+    }
+
+    $token = $post['csrf_token'] ?? '';
+    $stored = $_SESSION['csrf_token'] ?? '';
+    if (!is_string($token) || !is_string($stored) || $stored === '' || !hash_equals($stored, $token)) {
+        admin_set_flash('error', 'Sesi formulir tidak valid. Silakan muat ulang halaman.');
+        header('Location: ' . $redirect);
+        exit;
+    }
+
+    $action = (string) ($post['action'] ?? '');
+    $id = (int) ($post['id'] ?? 0);
+    $result = ['ok' => false, 'message' => 'Aksi tidak dikenali.'];
+
+    if ($action === 'tambah_pengguna') {
+        $result = admin_tambah_pengguna($pdo, $post); // FR-23
+    } elseif ($action === 'ubah_pengguna') {
+        $result = admin_ubah_pengguna($pdo, $post, $adminId); // FR-24
+    } elseif ($action === 'nonaktifkan_pengguna') {
+        $result = admin_nonaktifkan_pengguna($pdo, $id, $adminId); // FR-25
+    } elseif ($action === 'hapus_buku') {
+        $result = admin_hapus_buku($pdo, $id); // FR-28
+    }
+
+    admin_set_flash($result['ok'] ? 'ok' : 'error', $result['message']);
+    header('Location: ' . $redirect);
+    exit;
+}
+
+/** Ketersediaan judul buku fisik vs digital. */
+function admin_gauge_akses_buku(PDO $pdo): array
+{
+    $akses = $pdo->query(
+        "SELECT
+            SUM(tipe_akses IN ('fisik','keduanya'))   AS fisik,
+            SUM(tipe_akses IN ('digital','keduanya')) AS digital
+         FROM buku"
+    )->fetch() ?: ['fisik' => 0, 'digital' => 0];
+
+    $fisik = (int) $akses['fisik'];
+    $digital = (int) $akses['digital'];
+    $totalAkses = $fisik + $digital;
+    $pctFisik = $totalAkses > 0 ? round(($fisik / $totalAkses) * 100, 1) : 0.0;
+    $pctDigital = $totalAkses > 0 ? round(($digital / $totalAkses) * 100, 1) : 0.0;
+
+    return [
+        'title'   => 'Ketersediaan Buku Fisik dan Digital',
+        'percent' => $pctFisik,
+        'label'   => 'Fisik ' . str_replace('.', ',', (string) $pctFisik) . '%',
+        'stats'   => [
+            ['label' => 'Buku Fisik', 'value' => (string) $fisik, 'tag' => str_replace('.', ',', (string) $pctFisik) . '%', 'dark' => false],
+            ['label' => 'Buku Digital', 'value' => (string) $digital, 'tag' => str_replace('.', ',', (string) $pctDigital) . '%', 'dark' => true],
+        ],
+    ];
+}
 
 /** FR-22: Melihat data daftar pengguna. */
 function admin_users(PDO $pdo): array
@@ -31,19 +152,184 @@ function admin_users(PDO $pdo): array
         $status = $user['status'] === 'diblokir' ? 'nonaktif' : $user['status'];
 
         $rows[] = [
-            'name'   => $user['nama_lengkap'],
-            'sub'    => $user['email'],
-            'cells'  => [
+            'id'         => (int) $user['id'],
+            'name'       => $user['nama_lengkap'],
+            'sub'        => $user['email'],
+            'role'       => $user['role'],
+            'status_raw' => $status,
+            'cells'      => [
                 'USR-' . str_pad((string) $user['id'], 4, '0', STR_PAD_LEFT),
                 admin_tanggal($user['created_at']),
                 $label_peran[$user['role']] ?? $user['role'],
                 admin_tanggal($user['last_login_at'], true),
             ],
-            'status' => $status,
+            'status'     => $status,
         ];
     }
 
     return $rows;
+}
+
+/** Normalisasi & validasi input form pengguna. */
+function admin_normalize_user_input(array $input, bool $passwordRequired): array
+{
+    $nama = trim((string) ($input['nama_lengkap'] ?? ''));
+    $email = strtolower(trim((string) ($input['email'] ?? '')));
+    $role = (string) ($input['role'] ?? 'warga');
+    $status = (string) ($input['status'] ?? 'aktif');
+    $password = (string) ($input['password'] ?? '');
+
+    if ($nama === '' || $email === '') {
+        return ['ok' => false, 'message' => 'Nama lengkap dan email wajib diisi.'];
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return ['ok' => false, 'message' => 'Format email tidak valid.'];
+    }
+    if (!in_array($role, ['warga', 'pengelola', 'admin'], true)) {
+        return ['ok' => false, 'message' => 'Peran pengguna tidak valid.'];
+    }
+    if (!in_array($status, ['aktif', 'nonaktif'], true)) {
+        return ['ok' => false, 'message' => 'Status pengguna tidak valid.'];
+    }
+    if ($passwordRequired && $password === '') {
+        return ['ok' => false, 'message' => 'Kata sandi wajib diisi untuk pengguna baru.'];
+    }
+    if ($password !== '' && strlen($password) < 6) {
+        return ['ok' => false, 'message' => 'Kata sandi minimal 6 karakter.'];
+    }
+
+    return ['ok' => true, 'data' => [
+        'nama_lengkap' => $nama,
+        'email' => $email,
+        'role' => $role,
+        'status' => $status,
+        'password' => $password,
+    ]];
+}
+
+/** FR-23: Menambah pengguna baru. */
+function admin_tambah_pengguna(PDO $pdo, array $input): array
+{
+    $v = admin_normalize_user_input($input, true);
+    if (!$v['ok']) {
+        return $v;
+    }
+    $d = $v['data'];
+
+    $cek = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+    $cek->execute(['email' => $d['email']]);
+    if ($cek->fetch() !== false) {
+        return ['ok' => false, 'message' => 'Email sudah digunakan oleh pengguna lain.'];
+    }
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO users (nama_lengkap, email, password, role, status)
+         VALUES (:nama, :email, :password, :role, :status)'
+    );
+    $stmt->execute([
+        'nama' => $d['nama_lengkap'],
+        'email' => $d['email'],
+        'password' => password_hash($d['password'], PASSWORD_DEFAULT),
+        'role' => $d['role'],
+        'status' => $d['status'],
+    ]);
+
+    return ['ok' => true, 'message' => 'Pengguna "' . $d['nama_lengkap'] . '" berhasil ditambahkan.'];
+}
+
+/** FR-24: Mengubah data pengguna. */
+function admin_ubah_pengguna(PDO $pdo, array $input, int $adminId): array
+{
+    $id = (int) ($input['id'] ?? 0);
+    if ($id <= 0) {
+        return ['ok' => false, 'message' => 'ID pengguna tidak valid.'];
+    }
+
+    $stmt = $pdo->prepare('SELECT id, nama_lengkap FROM users WHERE id = :id LIMIT 1');
+    $stmt->execute(['id' => $id]);
+    $user = $stmt->fetch();
+    if ($user === false) {
+        return ['ok' => false, 'message' => 'Pengguna tidak ditemukan.'];
+    }
+
+    $v = admin_normalize_user_input($input, false);
+    if (!$v['ok']) {
+        return $v;
+    }
+    $d = $v['data'];
+
+    if ($id === $adminId && ($d['status'] !== 'aktif' || $d['role'] !== 'admin')) {
+        return ['ok' => false, 'message' => 'Anda tidak dapat mengubah status/peran akun sendiri.'];
+    }
+
+    $cek = $pdo->prepare('SELECT id FROM users WHERE email = :email AND id <> :id LIMIT 1');
+    $cek->execute(['email' => $d['email'], 'id' => $id]);
+    if ($cek->fetch() !== false) {
+        return ['ok' => false, 'message' => 'Email sudah digunakan oleh pengguna lain.'];
+    }
+
+    $sql = 'UPDATE users SET nama_lengkap = :nama, email = :email, role = :role, status = :status';
+    $params = [
+        'nama' => $d['nama_lengkap'],
+        'email' => $d['email'],
+        'role' => $d['role'],
+        'status' => $d['status'],
+        'id' => $id,
+    ];
+    if ($d['password'] !== '') {
+        $sql .= ', password = :password';
+        $params['password'] = password_hash($d['password'], PASSWORD_DEFAULT);
+    }
+    $sql .= ' WHERE id = :id';
+
+    $pdo->prepare($sql)->execute($params);
+    return ['ok' => true, 'message' => 'Data pengguna "' . $d['nama_lengkap'] . '" berhasil diperbarui.'];
+}
+
+/** FR-25: Menonaktifkan pengguna agar tidak dapat mengakses sistem. */
+function admin_nonaktifkan_pengguna(PDO $pdo, int $userId, int $adminId): array
+{
+    if ($userId <= 0) {
+        return ['ok' => false, 'message' => 'ID pengguna tidak valid.'];
+    }
+    if ($userId === $adminId) {
+        return ['ok' => false, 'message' => 'Anda tidak dapat menonaktifkan akun sendiri.'];
+    }
+
+    $stmt = $pdo->prepare('SELECT id, nama_lengkap, status FROM users WHERE id = :id LIMIT 1');
+    $stmt->execute(['id' => $userId]);
+    $user = $stmt->fetch();
+    if ($user === false) {
+        return ['ok' => false, 'message' => 'Pengguna tidak ditemukan.'];
+    }
+    if ($user['status'] !== 'aktif') {
+        return ['ok' => false, 'message' => 'Pengguna "' . $user['nama_lengkap'] . '" sudah nonaktif.'];
+    }
+
+    $pdo->prepare("UPDATE users SET status = 'nonaktif' WHERE id = :id")->execute(['id' => $userId]);
+    return ['ok' => true, 'message' => 'Pengguna "' . $user['nama_lengkap'] . '" berhasil dinonaktifkan.'];
+}
+
+/** FR-26: Cari pengguna berdasarkan nama, email, ID, peran, atau status. */
+function admin_cari_pengguna(PDO $pdo, string $q = ''): array
+{
+    $rows = admin_users($pdo);
+    $q = strtolower(trim($q));
+    if ($q === '') {
+        return $rows;
+    }
+
+    $hasil = [];
+    foreach ($rows as $row) {
+        $id    = strtolower((string) ($row['cells'][0] ?? ''));
+        $peran = strtolower((string) ($row['cells'][2] ?? ''));
+        $teks  = strtolower($row['name'] . ' ' . $row['sub'] . ' ' . $id . ' ' . $peran . ' ' . $row['status']);
+        if (str_contains($teks, $q)) {
+            $hasil[] = $row;
+        }
+    }
+
+    return $hasil;
 }
 
 /** FR-27: Melihat daftar buku. */
@@ -79,6 +365,7 @@ function admin_books(PDO $pdo): array
         }
 
         $rows[] = [
+            'id'     => (int) $buku['id'],
             'name'   => $buku['judul'],
             'sub'    => $buku['penulis'],
             'cells'  => [
@@ -94,26 +381,33 @@ function admin_books(PDO $pdo): array
     return $rows;
 }
 
-/** FR-26: Cari pengguna berdasarkan nama, email, ID, peran, atau status. */
-function admin_cari_pengguna(PDO $pdo, string $q = ''): array
+/** FR-28: Menghapus buku yang tidak diperlukan. */
+function admin_hapus_buku(PDO $pdo, int $bukuId): array
 {
-    $rows = admin_users($pdo);
-    $q = strtolower(trim($q));
-    if ($q === '') {
-        return $rows;
+    if ($bukuId <= 0) {
+        return ['ok' => false, 'message' => 'ID buku tidak valid.'];
     }
 
-    $hasil = [];
-    foreach ($rows as $row) {
-        $id    = strtolower((string) ($row['cells'][0] ?? ''));
-        $peran = strtolower((string) ($row['cells'][2] ?? ''));
-        $teks  = strtolower($row['name'] . ' ' . $row['sub'] . ' ' . $id . ' ' . $peran . ' ' . $row['status']);
-        if (str_contains($teks, $q)) {
-            $hasil[] = $row;
-        }
+    $stmt = $pdo->prepare('SELECT id, judul FROM buku WHERE id = :id LIMIT 1');
+    $stmt->execute(['id' => $bukuId]);
+    $buku = $stmt->fetch();
+    if ($buku === false) {
+        return ['ok' => false, 'message' => 'Buku tidak ditemukan atau sudah dihapus.'];
     }
 
-    return $hasil;
+    $ref = $pdo->prepare('SELECT COUNT(*) FROM detail_peminjaman WHERE buku_id = :id');
+    $ref->execute(['id' => $bukuId]);
+    if ((int) $ref->fetchColumn() > 0) {
+        return ['ok' => false, 'message' => 'Buku "' . $buku['judul'] . '" tidak dapat dihapus karena tercatat dalam riwayat peminjaman.'];
+    }
+
+    try {
+        $pdo->prepare('DELETE FROM buku WHERE id = :id')->execute(['id' => $bukuId]);
+    } catch (PDOException $e) {
+        return ['ok' => false, 'message' => 'Buku "' . $buku['judul'] . '" tidak dapat dihapus karena masih terkait data lain.'];
+    }
+
+    return ['ok' => true, 'message' => 'Buku "' . $buku['judul'] . '" berhasil dihapus.'];
 }
 
 /** FR-29: Cari buku berdasarkan judul, penulis, kategori, kode, atau status. */

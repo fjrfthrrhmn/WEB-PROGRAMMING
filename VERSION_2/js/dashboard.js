@@ -120,10 +120,13 @@
     230 + ([...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 70);
   const rowHtml = (t, r) => {
     const acts = (t.actions[r.status] || t.actions.default || [])
-      .map(
-        (a) =>
-          `<button type="button" class="d-act ${a.tone ? "d-act--" + a.tone : ""}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`,
-      )
+      .map((a) => {
+        const cls = `d-act ${a.tone ? "d-act--" + a.tone : ""}`;
+        if (!a.action) {
+          return `<button type="button" class="${cls}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`;
+        }
+        return `<button type="button" class="${cls}" data-action="${esc(a.action)}" data-id="${esc(String(r.id ?? ""))}" data-name="${esc(r.name)}" data-email="${esc(r.sub || "")}" data-role="${esc(r.role || "")}" data-status="${esc(r.status_raw || r.status || "")}" data-confirm="${esc(a.confirm || "")}" data-label="${esc(a.label)}" data-icon="${esc(a.icon || "trash")}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`;
+      })
       .join("");
     return `<tr>
       <td><div class="flex items-center gap-3">
@@ -222,7 +225,7 @@
         </div>
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
           ${searchField}
-          ${t.add ? `<button type="button" class="d-btn d-btn--primary d-btn--sm"><span class="d-btn__ic">${icon(t.add.icon, "size-4 stroke-2")}</span>${t.add.label}</button>` : ""}
+          ${t.add ? `<button type="button" class="d-btn d-btn--primary d-btn--sm" ${t.add.action ? `data-open="${esc(t.add.action)}"` : ""}><span class="d-btn__ic">${icon(t.add.icon, "size-4 stroke-2")}</span>${t.add.label}</button>` : ""}
           ${t.viewAll ? `<a href="${t.viewAll.href}" class="d-btn d-btn--sm"><span class="d-btn__ic">${icon("arrow-right-up", "size-4 stroke-2")}</span>${t.viewAll.label}</a>` : ""}
         </div>
       </div>

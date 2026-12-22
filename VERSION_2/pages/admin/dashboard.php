@@ -5,41 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../hooks/auth.php';
 require_once __DIR__ . '/../../hooks/admin.php';
 
-$session_user = require_role(['admin']);
-$admin_name = $session_user['nama_lengkap'];
-$admin_email = $session_user['email'];
-
-// FR-26 / FR-29: baca kata kunci pencarian dari URL.
-$q_pengguna = trim((string) ($_GET['q_pengguna'] ?? ''));
-$q_buku     = trim((string) ($_GET['q_buku'] ?? ''));
-
-// FR-22, FR-27, FR-30: data tabel dashboard admin dari database.
-$user_rows = admin_cari_pengguna($pdo, $q_pengguna); // FR-22 + FR-26
-$book_rows = admin_cari_buku($pdo, $q_buku);         // FR-27 + FR-29
-$loan_rows = admin_loan_requests($pdo);
-$overview  = admin_overview($pdo);
-
-// Ketersediaan berdasarkan jumlah judul per tipe akses (judul "keduanya" dihitung di fisik & digital).
-$akses = $pdo->query(
-  "SELECT
-        SUM(tipe_akses IN ('fisik','keduanya'))   AS fisik,
-        SUM(tipe_akses IN ('digital','keduanya')) AS digital
-     FROM buku"
-)->fetch() ?: ['fisik' => 0, 'digital' => 0];
-$fisik = (int) $akses['fisik'];
-$digital = (int) $akses['digital'];
-$totalAkses = $fisik + $digital;
-$pctFisik = $totalAkses > 0 ? round(($fisik / $totalAkses) * 100, 1) : 0.0;
-$pctDigital = $totalAkses > 0 ? round(($digital / $totalAkses) * 100, 1) : 0.0;
-$overview['gauge'] = [
-  'title'   => 'Ketersediaan Buku Fisik dan Digital',
-  'percent' => $pctFisik,
-  'label'   => 'Fisik ' . str_replace('.', ',', (string) $pctFisik) . '%',
-  'stats'   => [
-    ['label' => 'Buku Fisik', 'value' => (string) $fisik, 'tag' => str_replace('.', ',', (string) $pctFisik) . '%', 'dark' => false],
-    ['label' => 'Buku Digital', 'value' => (string) $digital, 'tag' => str_replace('.', ',', (string) $pctDigital) . '%', 'dark' => true],
-  ],
-];
+$data = admin_dashboard($pdo, $_GET, $_POST);
 ?>
 <!doctype html>
 <html lang="id">
@@ -126,6 +92,12 @@ $overview['gauge'] = [
       background: oklch(1 0 0 / .18);
       color: #fff;
     }
+
+    .d-toast { position: fixed; top: 1rem; right: 1rem; z-index: 80; display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; border-radius: var(--radius); box-shadow: var(--shadow-lg); color: #fff; max-width: min(92vw, 28rem); }
+    .d-toast--ok { background: oklch(0.55 0.16 150); }
+    .d-toast--error { background: oklch(0.56 0.2 27); }
+    .d-toast__close { background: transparent; border: 0; color: inherit; font-size: 1.2rem; cursor: pointer; line-height: 1; }
+    .d-inp { width: 100%; border: 1px solid var(--border); background: var(--card); color: var(--foreground); border-radius: .7rem; padding: .6rem .75rem; font: inherit; }
   </style>
 </head>
 
@@ -211,12 +183,12 @@ $overview['gauge'] = [
   <script src="../../js/db-dashboard.js"></script>
   <script>
     window.DASHBOARD_DATA.admin = {
-      name: <?= json_encode($admin_name) ?>,
-      email: <?= json_encode($admin_email) ?>
+      name: <?= json_encode($data['admin_name']) ?>,
+      email: <?= json_encode($data['admin_email']) ?>
     };
 
     // Overview dinamis (KPI, grafik, gauge) dari database.
-    const overview = <?= json_encode($overview, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    const overview = <?= json_encode($data['overview'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     window.DASHBOARD_DATA.kpis = overview.kpis;
     window.DASHBOARD_DATA.chart = overview.chart;
     window.DASHBOARD_DATA.gauge = overview.gauge;
@@ -226,19 +198,27 @@ $overview['gauge'] = [
       const table = window.DASHBOARD_DATA.tables.find((t) => t.id === id);
       if (table) table.rows = rows;
     };
-    setRows("pengguna", <?= json_encode($user_rows, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
-    setRows("buku", <?= json_encode($book_rows, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
-    setRows("peminjaman", <?= json_encode($loan_rows, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+    setRows("pengguna", <?= json_encode($data['user_rows'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+    setRows("buku", <?= json_encode($data['book_rows'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+    setRows("peminjaman", <?= json_encode($data['loan_rows'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
     // FR-26 / FR-29: isi nilai awal input pencarian dari URL.
     const setQuery = (id, q) => { const t = window.DASHBOARD_DATA.tables.find((x) => x.id === id); if (t) t._q = q; };
-    setQuery("pengguna", <?= json_encode($q_pengguna, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
-    setQuery("buku", <?= json_encode($q_buku, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+    setQuery("pengguna", <?= json_encode($data['q_pengguna'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+    setQuery("buku", <?= json_encode($data['q_buku'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
 
     window.DASHBOARD_DATA.tables.forEach((t) => {
       delete t.viewAll;
       t.pageSize = 30;
     });
   </script>
+
+  <?php if (!empty($data['flash'])): $ok = ($data['flash']['type'] ?? '') === 'ok'; ?>
+    <div id="admin-toast" class="d-toast <?= $ok ? 'd-toast--ok' : 'd-toast--error' ?>" role="status" aria-live="polite">
+      <span><?= htmlspecialchars((string) $data['flash']['message'], ENT_QUOTES, 'UTF-8') ?></span>
+      <button type="button" id="toast-close" class="d-toast__close" aria-label="Tutup">&times;</button>
+    </div>
+  <?php endif; ?>
+
   <div id="logout-modal" class="d-modal" hidden aria-hidden="true">
     <div class="d-modal__backdrop" data-close="1"></div>
     <div class="d-modal__card" role="dialog" aria-modal="true" aria-labelledby="logout-title">
@@ -253,8 +233,73 @@ $overview['gauge'] = [
     </div>
   </div>
 
+  <div id="action-modal" class="d-modal" hidden aria-hidden="true">
+    <div class="d-modal__backdrop" data-close="1"></div>
+    <div class="d-modal__card" role="dialog" aria-modal="true" aria-labelledby="action-title">
+      <h2 id="action-title" class="d-modal__title">Konfirmasi</h2>
+      <p id="action-text" class="d-modal__text"></p>
+      <form method="post" id="action-form" class="d-modal__actions">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($data['csrf_token'], ENT_QUOTES, 'UTF-8') ?>" />
+        <input type="hidden" name="action" id="action-name" />
+        <input type="hidden" name="id" id="action-id" />
+        <input type="hidden" name="redirect_query" value="<?= htmlspecialchars((string) ($_SERVER['QUERY_STRING'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" />
+        <button type="button" class="" id="action-cancel">Batal</button>
+        <button type="submit" class="d-btn d-btn--sm d-btn--danger" id="action-submit">
+          <span class="d-btn__ic"><re-icon icon="trash" class="size-4 stroke-2" id="action-icon"></re-icon></span>
+          <span id="action-label">Ya</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="user-modal" class="d-modal" hidden aria-hidden="true">
+    <div class="d-modal__backdrop" data-close="1"></div>
+    <div class="d-modal__card" role="dialog" aria-modal="true" aria-labelledby="user-modal-title" style="width:min(100%,34rem);">
+      <h2 id="user-modal-title" class="d-modal__title">Tambah Pengguna</h2>
+      <p class="d-modal__text">Isi data pengguna. Kata sandi dikosongkan saat ubah jika tidak ingin diganti.</p>
+      <form method="post" id="user-form" style="margin-top:1rem;display:grid;gap:.75rem;">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($data['csrf_token'], ENT_QUOTES, 'UTF-8') ?>" />
+        <input type="hidden" name="action" id="user-action" value="tambah_pengguna" />
+        <input type="hidden" name="id" id="user-id" value="" />
+        <input type="hidden" name="redirect_query" value="<?= htmlspecialchars((string) ($_SERVER['QUERY_STRING'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" />
+        <label style="display:grid;gap:.3rem;font-size:.9rem;">Nama Lengkap
+          <input class="d-inp" type="text" name="nama_lengkap" id="user-name" required />
+        </label>
+        <label style="display:grid;gap:.3rem;font-size:.9rem;">Email
+          <input class="d-inp" type="email" name="email" id="user-email" required />
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+          <label style="display:grid;gap:.3rem;font-size:.9rem;">Peran
+            <select class="d-inp" name="role" id="user-role">
+              <option value="warga">Warga</option>
+              <option value="pengelola">Pengelola</option>
+              <option value="admin">Admin</option>
+            </select>
+          </label>
+          <label style="display:grid;gap:.3rem;font-size:.9rem;">Status
+            <select class="d-inp" name="status" id="user-status">
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+            </select>
+          </label>
+        </div>
+        <label style="display:grid;gap:.3rem;font-size:.9rem;">Kata Sandi <span id="user-pass-hint" class="muted" style="font-size:.8rem;"></span>
+          <input class="d-inp" type="password" name="password" id="user-password" autocomplete="new-password" />
+        </label>
+        <div class="d-modal__actions" style="margin-top:.25rem;">
+          <button type="button" class="d-btn d-btn--sm" id="user-cancel">Batal</button>
+          <button type="submit" class="d-btn d-btn--sm d-btn--primary">
+            <span class="d-btn__ic"><re-icon icon="user-add" class="size-4 stroke-2" id="user-submit-icon"></re-icon></span>
+            <span id="user-submit-label">Simpan</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="../../js/dashboard.js?v=3"></script>
   <script src="https://unpkg.com/reicon/cdn/reicon.js"></script>
+
   <script>
     (() => {
       const modal = document.getElementById('logout-modal');
@@ -279,6 +324,100 @@ $overview['gauge'] = [
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !modal.hidden) close();
       });
+    })();
+
+    (() => {
+      const modal = document.getElementById('action-modal');
+      const cancel = document.getElementById('action-cancel');
+      if (!modal) return;
+      const close = () => { modal.hidden = true; modal.setAttribute('aria-hidden', 'true'); };
+      cancel && cancel.addEventListener('click', close);
+      modal.addEventListener('click', (e) => { if (e.target.dataset.close) close(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) close(); });
+
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-action]');
+        if (!b) return;
+        if (b.dataset.action === 'ubah_pengguna') return; // ditangani modal form pengguna
+        document.getElementById('action-title').textContent = b.dataset.label || 'Konfirmasi';
+        document.getElementById('action-text').textContent = (b.dataset.confirm || 'Lanjutkan aksi ini?') + (b.dataset.name ? ' ("' + b.dataset.name + '")' : '');
+        document.getElementById('action-name').value = b.dataset.action || '';
+        document.getElementById('action-id').value = b.dataset.id || '';
+        document.getElementById('action-label').textContent = b.dataset.label || 'Ya';
+        const ic = document.getElementById('action-icon');
+        if (ic) ic.setAttribute('icon', b.dataset.icon || 'trash');
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        cancel && cancel.focus();
+      });
+
+      const toast = document.getElementById('admin-toast');
+      const toastClose = document.getElementById('toast-close');
+      if (toastClose) toastClose.addEventListener('click', () => toast && toast.remove());
+      if (toast) setTimeout(() => { if (toast.isConnected) toast.remove(); }, 3500);
+    })();
+
+    (() => {
+      const modal = document.getElementById('user-modal');
+      const cancel = document.getElementById('user-cancel');
+      if (!modal) return;
+      const f = {
+        title: document.getElementById('user-modal-title'),
+        action: document.getElementById('user-action'),
+        id: document.getElementById('user-id'),
+        name: document.getElementById('user-name'),
+        email: document.getElementById('user-email'),
+        role: document.getElementById('user-role'),
+        status: document.getElementById('user-status'),
+        pass: document.getElementById('user-password'),
+        hint: document.getElementById('user-pass-hint'),
+        submit: document.getElementById('user-submit-label'),
+        icon: document.getElementById('user-submit-icon'),
+      };
+      const open = () => { modal.hidden = false; modal.setAttribute('aria-hidden', 'false'); f.name && f.name.focus(); };
+      const close = () => { modal.hidden = true; modal.setAttribute('aria-hidden', 'true'); };
+
+      const openTambah = () => {
+        f.title.textContent = 'Tambah Pengguna';
+        f.action.value = 'tambah_pengguna';
+        f.id.value = '';
+        f.name.value = '';
+        f.email.value = '';
+        f.role.value = 'warga';
+        f.status.value = 'aktif';
+        f.pass.value = '';
+        f.pass.required = true;
+        f.hint.textContent = '(wajib)';
+        f.submit.textContent = 'Tambah';
+        if (f.icon) f.icon.setAttribute('icon', 'user-add');
+        open();
+      };
+
+      const openUbah = (b) => {
+        f.title.textContent = 'Ubah Pengguna';
+        f.action.value = 'ubah_pengguna';
+        f.id.value = b.dataset.id || '';
+        f.name.value = b.dataset.name || '';
+        f.email.value = b.dataset.email || '';
+        f.role.value = b.dataset.role || 'warga';
+        f.status.value = b.dataset.status || 'aktif';
+        f.pass.value = '';
+        f.pass.required = false;
+        f.hint.textContent = '(kosongkan jika tidak diganti)';
+        f.submit.textContent = 'Simpan Perubahan';
+        if (f.icon) f.icon.setAttribute('icon', 'pen');
+        open();
+      };
+
+      document.addEventListener('click', (e) => {
+        const add = e.target.closest('[data-open="tambah_pengguna"]');
+        if (add) { e.preventDefault(); openTambah(); return; }
+        const edit = e.target.closest('[data-action="ubah_pengguna"]');
+        if (edit) { e.preventDefault(); openUbah(edit); }
+      });
+      cancel && cancel.addEventListener('click', close);
+      modal.addEventListener('click', (e) => { if (e.target.dataset.close) close(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) close(); });
     })();
   </script>
 </body>

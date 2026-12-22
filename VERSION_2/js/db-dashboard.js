@@ -119,7 +119,7 @@ window.DASHBOARD_DATA = {
       subtitle: "Pengguna terbaru yang terdaftar di sistem.",
       pageSize: 30,
       searchPlaceholder: "Cari pengguna...",
-      add: { label: "Tambah Pengguna", icon: "user-add" },
+      add: { label: "Tambah Pengguna", icon: "user-add", action: "tambah_pengguna" },
       viewAll: { label: "Lihat Semua", href: "pengguna.html" },
       columns: [
         "Pengguna",
@@ -132,12 +132,11 @@ window.DASHBOARD_DATA = {
       ],
       actions: {
         aktif: [
-          { label: "Ubah", icon: "pen" },
-          { label: "Nonaktifkan", icon: "user-minus", tone: "no" },
+          { label: "Ubah", icon: "pen", action: "ubah_pengguna" },
+          { label: "Nonaktifkan", icon: "user-minus", tone: "no", action: "nonaktifkan_pengguna", confirm: "Nonaktifkan pengguna ini? Pengguna tidak akan bisa login." },
         ],
         nonaktif: [
-          { label: "Ubah", icon: "pen" },
-          { label: "Aktifkan", icon: "user-check", tone: "ok" },
+          { label: "Ubah", icon: "pen", action: "ubah_pengguna" },
         ],
       },
       rows: [
@@ -193,7 +192,7 @@ window.DASHBOARD_DATA = {
       actions: {
         default: [
           { label: "Ubah", icon: "pen" },
-          { label: "Hapus", icon: "trash", tone: "no" },
+          { label: "Hapus", icon: "trash", tone: "no", action: "hapus_buku", confirm: "Hapus buku ini dari sistem?" },
         ],
       },
       rows: [
