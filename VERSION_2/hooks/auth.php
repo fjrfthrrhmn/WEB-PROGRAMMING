@@ -12,6 +12,8 @@ declare(strict_types=1);
  *   require_role([...])           FR-01/11/20 - proteksi dashboard
  *   login($pdo, $email, $password) FR-01/11/20 - login semua role
  *   logout()                      FR-02/12/21 - logout semua role
+ *   auth_csrf_token()             token CSRF anti-CSRF form profil
+ *   auth_verify_csrf($token)      verifikasi token CSRF form profil
  */
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -109,7 +111,7 @@ function login(PDO $pdo, string $email, string $password): ?string
 
     // 1. Cari akun berdasarkan email.
     $stmt = $pdo->prepare(
-        'SELECT id, nama_lengkap, email, password, role, status
+        'SELECT id, nama_lengkap, email, password, role, status, foto_profil
            FROM users WHERE email = :email LIMIT 1'
     );
     $stmt->execute(['email' => $email]);
@@ -130,6 +132,7 @@ function login(PDO $pdo, string $email, string $password): ?string
         'nama_lengkap' => $account['nama_lengkap'],
         'email'        => $account['email'],
         'role'         => $account['role'],
+        'foto_profil'  => $account['foto_profil'] ?? null,
     ];
 
     // 4. Catat waktu login terakhir.
@@ -147,4 +150,24 @@ function logout(): void
 {
     session_unset();
     session_destroy();
+}
+
+/** Buat/ambil token CSRF untuk form profil (kunci session terpisah dari admin). */
+function auth_csrf_token(): string
+{
+    if (empty($_SESSION['auth_csrf_token']) || !is_string($_SESSION['auth_csrf_token'])) {
+        $_SESSION['auth_csrf_token'] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION['auth_csrf_token'];
+}
+
+/** Verifikasi token CSRF form profil. */
+function auth_verify_csrf(?string $token): bool
+{
+    $stored = $_SESSION['auth_csrf_token'] ?? null;
+
+    return is_string($stored) && $stored !== ''
+        && is_string($token) && $token !== ''
+        && hash_equals($stored, $token);
 }

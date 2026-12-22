@@ -1,2 +1,5 @@
 .env
 !.env.example
+storages/profil/*
+!storages/profil/.htaccess
+!storages/profil/.gitkeep
