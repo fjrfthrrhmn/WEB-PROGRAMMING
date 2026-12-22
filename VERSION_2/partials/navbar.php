@@ -13,8 +13,9 @@ declare(strict_types=1);
  * pages/public/ maupun pages/app/, karena keduanya sama-sama dua level
  * di bawah root VERSION_2.
  *
- * Bila user sudah login, tombol CTA diganti avatar; klik avatar membuka
- * dropdown berisi Riwayat (warga) dan Keluar. Pemanggil wajib sudah
+ * Bila user sudah login, tombol CTA diganti avatar (foto profil bila ada,
+ * selain itu inisial); klik avatar membuka dropdown berisi Profil,
+ * Riwayat (warga), dan Keluar. Pemanggil wajib sudah
  * memulai sesi sebelum output (hooks/auth.php di awal file sudah cukup).
  */
 
@@ -27,6 +28,8 @@ $dir_public  = $di_app ? '../public/' : '';
 $href_beranda = $dir_public . 'beranda.php';
 $href_katalog = $dir_public . 'katalog.php';
 $href_riwayat = $di_app ? 'riwayat.php' : '../app/riwayat.php';
+$href_profil  = $di_app ? 'profil.php' : '../app/profil.php';
+$href_foto    = $di_app ? 'foto-profil.php' : '../app/foto-profil.php';
 $href_logout  = '../auth/logout.php';
 
 $nav_cta_url = $nav_cta_url ?? '../auth/login.php';
@@ -43,6 +46,8 @@ $nav_nama_parts = preg_split('/\s+/', trim((string) ($nav_user['nama_lengkap'] ?
 $nav_nama_depan = $nav_nama_parts[0] ?? '';
 $nav_inisial    = strtoupper(substr($nav_nama_parts[0] ?? 'W', 0, 1) . substr($nav_nama_parts[1] ?? '', 0, 1));
 $nav_warga      = ($nav_user['role'] ?? '') === 'warga';
+// Foto profil hanya bila terisi di session; sesi lama tanpa kunci ini jatuh ke inisial.
+$nav_punya_foto = is_string($nav_user['foto_profil'] ?? null) && trim((string) $nav_user['foto_profil']) !== '';
 
 // Pill aktif digambar oleh .nav-pill, jadi kelas di sini hanya warna teks.
 $nav_kelas_aktif = 'font-medium text-foreground';
@@ -109,9 +114,13 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
         aria-label="Menu akun <?= htmlspecialchars((string) $nav_user['nama_lengkap'], ENT_QUOTES) ?>"
         class="flex items-center gap-2 rounded-full border border-border bg-[var(--card)] py-1.5 pl-1.5 pr-3 transition-colors hover:border-[var(--primary)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
       >
-        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--secondary)] text-xs font-semibold text-[var(--secondary-foreground)]" aria-hidden="true">
-          <?= htmlspecialchars($nav_inisial, ENT_QUOTES) ?>
-        </span>
+        <?php if ($nav_punya_foto): ?>
+          <img src="<?= htmlspecialchars($href_foto, ENT_QUOTES) ?>" alt="" class="size-8 shrink-0 rounded-full object-cover" />
+        <?php else: ?>
+          <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--secondary)] text-xs font-semibold text-[var(--secondary-foreground)]" aria-hidden="true">
+            <?= htmlspecialchars($nav_inisial, ENT_QUOTES) ?>
+          </span>
+        <?php endif; ?>
         <span class="max-w-32 truncate text-sm font-medium text-[var(--foreground)]"><?= htmlspecialchars($nav_nama_depan, ENT_QUOTES) ?></span>
         <re-icon icon="chevron-down" class="size-4 stroke-2 text-[var(--muted-foreground)]"></re-icon>
       </button>
@@ -128,6 +137,15 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
         </div>
 
         <div class="p-1.5">
+          <a
+            href="<?= htmlspecialchars($href_profil, ENT_QUOTES) ?>"
+            role="menuitem"
+            class="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-[var(--foreground)] transition-colors hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+          >
+            <re-icon icon="user" class="size-4 shrink-0 stroke-2 text-[var(--muted-foreground)]"></re-icon>
+            Profil
+          </a>
+
           <?php if ($nav_warga): ?>
             <a
               href="<?= htmlspecialchars($href_riwayat, ENT_QUOTES) ?>"
@@ -215,6 +233,12 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
         >
 
         <?php if ($nav_user !== null): ?>
+          <a
+            href="<?= htmlspecialchars($href_profil, ENT_QUOTES) ?>"
+            class="flex items-center rounded-full border px-4 py-2.5 text-sm transition-colors <?= $nav_active === 'profil' ? 'border-border bg-[var(--muted)] font-medium text-foreground' : 'border-transparent text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-foreground' ?>"
+            >Profil</a
+          >
+
           <?php if ($nav_warga): ?>
             <a
               href="<?= htmlspecialchars($href_riwayat, ENT_QUOTES) ?>"
