@@ -121,6 +121,9 @@ $data = admin_dashboard($pdo, $_GET, $_POST);
           <button type="button" class="d-ibtn" aria-label="Pengaturan" data-coming-soon="Belum Tersedia">
             <re-icon icon="settings" class="size-5 stroke-2"></re-icon>
           </button>
+          <a href="../app/profil.php" class="d-ibtn" aria-label="Profil saya" title="Profil saya">
+            <re-icon icon="user" class="size-5 stroke-2"></re-icon>
+          </a>
           <button type="button" class="d-ibtn text-rose-600" id="logout-btn" aria-label="Logout" aria-haspopup="dialog" aria-controls="logout-modal">
             <re-icon icon="logout4" class="size-5 stroke-2"></re-icon>
           </button>

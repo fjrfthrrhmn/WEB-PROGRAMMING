@@ -194,8 +194,8 @@ function admin_normalize_user_input(array $input, bool $passwordRequired): array
     if ($passwordRequired && $password === '') {
         return ['ok' => false, 'message' => 'Kata sandi wajib diisi untuk pengguna baru.'];
     }
-    if ($password !== '' && strlen($password) < 6) {
-        return ['ok' => false, 'message' => 'Kata sandi minimal 6 karakter.'];
+    if ($password !== '' && strlen($password) < 8) {
+        return ['ok' => false, 'message' => 'Kata sandi minimal 8 karakter.'];
     }
 
     return ['ok' => true, 'data' => [

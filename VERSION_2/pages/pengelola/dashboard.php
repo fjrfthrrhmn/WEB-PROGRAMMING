@@ -295,6 +295,10 @@ $label_kondisi = [
               <p class="muted text-xs"><?= e($user_email) ?></p>
             </div>
           </div>
+          <a href="../app/profil.php" class="d-btn d-btn--sm" title="Profil saya">
+            <span class="d-btn__ic"><re-icon icon="user" class="size-4 stroke-2"></re-icon></span>
+            Profil
+          </a>
           <a href="../auth/logout.php" class="d-btn d-btn--sm" title="Keluar dari akun pengelola">
             <span class="d-btn__ic text-rose-600"><re-icon icon="logout4" class="size-4 stroke-2"></re-icon></span>
             Keluar
