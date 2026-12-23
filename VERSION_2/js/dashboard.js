@@ -119,15 +119,18 @@
   const hue = (s) =>
     230 + ([...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 70);
   const rowHtml = (t, r) => {
-    const acts = (t.actions[r.status] || t.actions.default || [])
-      .map((a) => {
-        const cls = `d-act ${a.tone ? "d-act--" + a.tone : ""}`;
-        if (!a.action) {
-          return `<button type="button" class="${cls}" data-coming-soon="${esc(a.comingSoon || "Belum Tersedia")}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`;
-        }
-        return `<button type="button" class="${cls}" data-action="${esc(a.action)}" data-id="${esc(String(r.id ?? ""))}" data-name="${esc(r.name)}" data-email="${esc(r.sub || "")}" data-role="${esc(r.role || "")}" data-status="${esc(r.status_raw || r.status || "")}" data-confirm="${esc(a.confirm || "")}" data-label="${esc(a.label)}" data-icon="${esc(a.icon || "trash")}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`;
-      })
-      .join("");
+    const hasActions = !!t.actions;
+    const acts = hasActions
+      ? (t.actions[r.status] || t.actions.default || [])
+          .map((a) => {
+            const cls = `d-act ${a.tone ? "d-act--" + a.tone : ""}`;
+            if (!a.action) {
+              return `<button type="button" class="${cls}" data-coming-soon="${esc(a.comingSoon || "Belum Tersedia")}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`;
+            }
+            return `<button type="button" class="${cls}" data-action="${esc(a.action)}" data-id="${esc(String(r.id ?? ""))}" data-name="${esc(r.name)}" data-email="${esc(r.sub || "")}" data-role="${esc(r.role || "")}" data-status="${esc(r.status_raw || r.status || "")}" data-confirm="${esc(a.confirm || "")}" data-label="${esc(a.label)}" data-icon="${esc(a.icon || "trash")}">${icon(a.icon, "size-4 stroke-2")}${a.label}</button>`;
+          })
+          .join("")
+      : "";
     return `<tr>
       <td><div class="flex items-center gap-3">
         <span class="d-tile" style="--h:${hue(r.name)}">${r.name[0]}</span>
@@ -139,7 +142,7 @@
         .map((x) => `<td>${x}</td>`)
         .join("")}
       <td><span class="d-st d-st--${r.status}">${d.statusLabel[r.status]}</span></td>
-      <td><div class="flex gap-1.5">${acts}</div></td>
+      ${hasActions ? `<td><div class="flex gap-1.5">${acts}</div></td>` : ""}
     </tr>`;
   };
 

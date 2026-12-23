@@ -145,12 +145,6 @@ $data = admin_dashboard($pdo, $_GET, $_POST);
           <h1 id="title" class="text-3xl font-normal tracking-tight"></h1>
           <p id="sub" class="muted mt-1 text-sm"></p>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button data-coming-soon="Belum Tersedia" type="button" class="d-btn">
-            <span class="d-btn__ic"><re-icon icon="export" class="size-5 stroke-2"></re-icon></span>
-            Ekspor
-          </button>
-        </div>
       </section>
 
       <!-- KPI -->

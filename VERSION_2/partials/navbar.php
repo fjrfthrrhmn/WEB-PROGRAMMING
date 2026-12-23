@@ -25,6 +25,8 @@ $nav_cta      = $nav_cta ?? 'Mulai Membaca';
 // Prefix relatif ke folder pages/public/ untuk halaman di pages/app/.
 $di_app      = str_contains(str_replace('\\', '/', $_SERVER['SCRIPT_FILENAME'] ?? ''), '/pages/app/');
 $dir_public  = $di_app ? '../public/' : '';
+$dir_admin  = $di_app ? '../admin/' : '';
+$href_dashboard_admin = $dir_admin . 'dashboard.php';
 $href_beranda = $dir_public . 'beranda.php';
 $href_katalog = $dir_public . 'katalog.php';
 $href_riwayat = $di_app ? 'riwayat.php' : '../app/riwayat.php';
@@ -46,6 +48,7 @@ $nav_nama_parts = preg_split('/\s+/', trim((string) ($nav_user['nama_lengkap'] ?
 $nav_nama_depan = $nav_nama_parts[0] ?? '';
 $nav_inisial    = strtoupper(substr($nav_nama_parts[0] ?? 'W', 0, 1) . substr($nav_nama_parts[1] ?? '', 0, 1));
 $nav_warga      = ($nav_user['role'] ?? '') === 'warga';
+$nav_admin      = ($nav_user['role'] ?? '') === 'admin';
 // Foto profil hanya bila terisi di session; sesi lama tanpa kunci ini jatuh ke inisial.
 $nav_punya_foto = is_string($nav_user['foto_profil'] ?? null) && trim((string) $nav_user['foto_profil']) !== '';
 
@@ -156,6 +159,17 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
             >
               <re-icon icon="book-open" class="size-4 shrink-0 stroke-2 text-[var(--muted-foreground)]"></re-icon>
               Riwayat Peminjaman
+            </a>
+          <?php endif; ?>
+          
+          <?php if ($nav_admin): ?>
+            <a
+              href="<?= htmlspecialchars($href_dashboard_admin, ENT_QUOTES) ?>"
+              role="menuitem"
+              class="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-[var(--foreground)] transition-colors hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+            >
+              <re-icon icon="category2" class="size-4 shrink-0 stroke-2 text-[var(--muted-foreground)]"></re-icon>
+              Dashboard
             </a>
           <?php endif; ?>
 

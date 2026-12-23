@@ -350,7 +350,7 @@ $label_kondisi = [
                 <p class="d-kpi__label">Total Judul Buku</p>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                   <span class="d-kpi__val"><?= $stats['total_buku'] ?></span>
-                  <span class="d-chip"><?= $stats['buku_digital'] ?> digital</span>
+                  <span class="d-chip"><?= $stats['buku_digital'] ?> judul digital</span>
                 </div>
               </div>
               <span class="d-kpi__ic d-kpi__ic--0"><re-icon icon="book" class="size-5 stroke-2"></re-icon></span>
@@ -361,7 +361,7 @@ $label_kondisi = [
           <article class="d-kpi">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <p class="d-kpi__label">Stok Fisik Tersedia</p>
+                <p class="d-kpi__label">Eksemplar Fisik Tersedia</p>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                   <span class="d-kpi__val"><?= $stats['tersedia_eksemplar'] ?></span>
                   <span class="d-chip">dari <?= $stats['total_eksemplar'] ?> eks</span>
@@ -369,7 +369,7 @@ $label_kondisi = [
               </div>
               <span class="d-kpi__ic d-kpi__ic--1"><re-icon icon="book-open" class="size-5 stroke-2"></re-icon></span>
             </div>
-            <p class="d-kpi__last">Siap dipinjam di <b>Balai Desa</b></p>
+            <p class="d-kpi__last">Eksemplar siap dipinjam di <b>Balai Desa</b></p>
           </article>
 
           <article class="d-kpi">
@@ -583,14 +583,6 @@ $label_kondisi = [
                         </td>
                         <td>
                           <div class="flex flex-wrap gap-1.5">
-                            <button
-                              type="button"
-                              class="d-act"
-                              data-edit-book="<?= e($book_payload ?: '{}') ?>"
-                            >
-                              <re-icon icon="pen" class="size-4 stroke-2"></re-icon>
-                              Ubah
-                            </button>
                             <button
                               type="button"
                               class="d-act d-act--no"

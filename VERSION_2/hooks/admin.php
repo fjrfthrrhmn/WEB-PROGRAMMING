@@ -497,7 +497,7 @@ function admin_overview(PDO $pdo): array
             'users'
         ),
         $kpi(
-            'Total Buku',
+            'Total Judul Buku',
             $count($pdo, 'SELECT COUNT(*) FROM buku'),
             $count($pdo, "SELECT COUNT(*) FROM buku WHERE DATE_FORMAT(created_at, '%Y-%m') < :m", ['m' => $thisMonth]),
             'book'

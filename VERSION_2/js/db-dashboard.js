@@ -24,10 +24,6 @@ window.DASHBOARD_DATA = {
       href: "#",
       comingSoon: "Akan datang",
     },
-    {
-      type: "section",
-      label: "Pengaturan",
-    },
   ],
 
   page: {
@@ -46,7 +42,7 @@ window.DASHBOARD_DATA = {
       tone: "neutral",
     },
     {
-      label: "Total Buku",
+      label: "Total Judul Buku",
       value: 1248,
       previous: 1208,
       icon: "book",
@@ -246,9 +242,7 @@ window.DASHBOARD_DATA = {
         "Pemohon",
         "Diproses Oleh",
         "Status",
-        "Aksi",
       ],
-      actions: { default: [{ label: "Detail", icon: "eye", comingSoon: "Belum Tersedia" }] },
       rows: [
         {
           name: "Laskar Pelangi",
