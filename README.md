@@ -95,4 +95,4 @@ Perpustakaan desa yang dikelola manual sering memunculkan kendala:
 
 ## Lisensi
 
-Tentukan lisensi proyek ini sesuai kebutuhan (mis. MIT / proprietary).
+Proyek ini dilisensikan di bawah [MIT License](LICENSE).
