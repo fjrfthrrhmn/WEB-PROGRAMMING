@@ -1,28 +1,28 @@
-﻿/* DesaBaca - Data statis Dashboard Super Admin (taruh di scripts/dashboard-data.js)
+/* DesaBaca - Data statis Dashboard Super Admin (taruh di scripts/dashboard-data.js)
    Hanya contoh untuk kebutuhan UI. Muat SEBELUM dashboard.js. */
 window.DASHBOARD_DATA = {
   admin: { name: "Super Admin", email: "superadmin@desabaca.id" },
 
   nav: [
     {
-      label: "Dashboard",
+      id: "ringkasan",
+      label: "Ringkasan",
       href: "dashboard.php",
-      active: true,
     },
     {
+      id: "pengguna",
       label: "Pengguna",
-      href: "#",
-      comingSoon: "Akan datang",
+      href: "dashboard.php?tab=pengguna",
     },
     {
+      id: "buku",
       label: "Buku",
-      href: "#",
-      comingSoon: "Akan datang",
+      href: "dashboard.php?tab=buku",
     },
     {
-      label: "Konten & Informasi",
-      href: "#",
-      comingSoon: "Akan datang",
+      id: "peminjaman",
+      label: "Peminjaman",
+      href: "dashboard.php?tab=peminjaman",
     },
   ],
 
@@ -136,6 +136,7 @@ window.DASHBOARD_DATA = {
         ],
         nonaktif: [
           { label: "Ubah", icon: "pen", action: "ubah_pengguna" },
+          { label: "Aktifkan", icon: "check", tone: "ok", action: "aktifkan_pengguna", confirm: "Aktifkan kembali akun pengguna ini?" },
         ],
       },
       rows: [
@@ -174,11 +175,10 @@ window.DASHBOARD_DATA = {
     {
       id: "buku",
       title: "Data Buku",
-      subtitle: "Koleksi fisik dan digital yang dikelola.",
-      pageSize: 30,
+      subtitle: "Koleksi fisik dan digital yang terdaftar di DesaBaca.",
+      pageSize: 10,
       searchPlaceholder: "Cari buku...",
-      add: { label: "Tambah Buku", icon: "add" },
-      viewAll: { label: "Lihat Semua", href: "buku.html" },
+      add: null,
       columns: [
         "Info Buku",
         "Kode",
@@ -190,7 +190,7 @@ window.DASHBOARD_DATA = {
       ],
       actions: {
         default: [
-          { label: "Ubah", icon: "pen" },
+          { label: "Detail", icon: "eye", action: "detail_buku" },
           { label: "Hapus", icon: "trash", tone: "no", action: "hapus_buku", confirm: "Hapus buku ini dari sistem?" },
         ],
       },
@@ -243,6 +243,7 @@ window.DASHBOARD_DATA = {
         "Diproses Oleh",
         "Status",
       ],
+      actions: { default: [{ label: "Detail", icon: "eye", action: "detail_peminjaman" }] },
       rows: [
         {
           name: "Laskar Pelangi",

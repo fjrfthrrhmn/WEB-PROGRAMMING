@@ -28,6 +28,7 @@ $dir_public  = $di_app ? '../public/' : '';
 $dir_admin  = $di_app ? '../admin/' : '';
 $href_dashboard_admin = $dir_admin . 'dashboard.php';
 $href_beranda = $dir_public . 'beranda.php';
+$href_lokasi  = $href_beranda . '#lokasi';
 $href_katalog = $dir_public . 'katalog.php';
 $href_riwayat = $di_app ? 'riwayat.php' : '../app/riwayat.php';
 $href_profil  = $di_app ? 'profil.php' : '../app/profil.php';
@@ -92,15 +93,13 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
       >Katalog</a
     >
     <a
-      href="#layanan"
-      data-coming-soon="Akan datang"
+      href="<?= htmlspecialchars($href_lokasi, ENT_QUOTES) ?>"
       data-nav-item
       class="relative z-10 hidden sm:block px-4 py-1.5 rounded-full text-sm transition-colors <?= $nav_kelas_biasa ?>"
       >Layanan</a
     >
     <a
-      href="#tentang"
-      data-coming-soon="Akan datang"
+      href="<?= htmlspecialchars($href_lokasi, ENT_QUOTES) ?>"
       data-nav-item
       class="relative z-10 hidden sm:block px-4 py-1.5 rounded-full text-sm transition-colors <?= $nav_kelas_biasa ?>"
       >Tentang</a
@@ -238,14 +237,12 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
           >Katalog</a
         >
         <a
-          href="#layanan"
-      data-coming-soon="Akan datang"
+          href="<?= htmlspecialchars($href_lokasi, ENT_QUOTES) ?>"
           class="flex items-center rounded-full border border-transparent px-4 py-2.5 text-sm text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-foreground"
           >Layanan</a
         >
         <a
-          href="#tentang"
-      data-coming-soon="Akan datang"
+          href="<?= htmlspecialchars($href_lokasi, ENT_QUOTES) ?>"
           class="flex items-center rounded-full border border-transparent px-4 py-2.5 text-sm text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-foreground"
           >Tentang</a
         >
@@ -288,4 +285,3 @@ $nav_kelas_biasa = 'text-[var(--muted-foreground)] hover:text-foreground';
   </div>
 </nav>
 <script src="../../js/navbar.js?v=2" defer></script>
-<script src="../../js/coming-soon.js" defer></script>
